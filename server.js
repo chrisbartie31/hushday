@@ -1,62 +1,102 @@
-// Runs the dashboard on this computer only, behind a password, and saves everything to data/dashboard.json.
+// Runs the dashboard on this computer only, behind a password, and saves everything encrypted to data/dashboard.json.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const PORT = +process.env.PORT || 2027, DIR = process.env.DASHBOARD_DATA || path.join(__dirname, 'data'), FILE = path.join(DIR, 'dashboard.json');
 const HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const merge = (a, b) => { const o = { ...a }; for (const k of Object.keys(b)) if (k !== '__proto__') o[k] = isObj(b[k]) ? merge(isObj(o[k]) ? o[k] : {}, b[k]) : b[k]; return o; };
 
-fs.mkdirSync(path.join(DIR, 'backups'), { recursive: true });
-let data = {};
-if (fs.existsSync(FILE)) {
-  try { data = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) {
-    console.error(`Could not read ${FILE}. It was left untouched. Restore a copy from data/backups, then start again.`); process.exit(1);
-  }
+const readJson = (f, or) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return or; throw e; } };
+const replace = (f, text) => { fs.writeFileSync(f + '.tmp', text, { mode: 0o600 }); fs.renameSync(f + '.tmp', f); }; // write aside, then swap, so a crash cannot leave half a file
+
+/* ---------- encryption ----------
+   A random key locks the entries (AES-256-GCM). That key is stored twice, locked once by the password and once by the
+   recovery key. All of it sits in dashboard.json, so each backup can be opened on its own. */
+const box = (key, buf) => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv); return Buffer.concat([iv, c.update(buf), c.final(), c.getAuthTag()]).toString('base64'); };
+const unbox = (key, text) => { const b = Buffer.from(text, 'base64'), d = crypto.createDecipheriv('aes-256-gcm', key, b.subarray(0, 12), { authTagLength: 16 }); d.setAuthTag(b.subarray(-16)); return Buffer.concat([d.update(b.subarray(12, -16)), d.final()]); }; // throws on a wrong key or a changed file
+const scrypt = (pw, salt, size = 32) => new Promise((ok, no) => crypto.scrypt(pw.normalize('NFKC'), Buffer.from(salt, 'hex'), size, { N: 65536, r: 8, p: 1, maxmem: 128 * 1024 * 1024 }, (e, k) => e ? no(e) : ok(k)));
+const derive = (secret, use) => Buffer.from(crypto.hkdfSync('sha256', secret, '', 'dashboard ' + use, 32)); // for secrets that are already random
+const LETTERS = 'ABCDEFGHJKMNPQRSTVWXYZ0123456789'; // no I, L, O or U
+const newRecovery = () => [...crypto.randomBytes(32)].map((n) => LETTERS[n % 32]).join('').match(/.{4}/g).join('-');
+const cleanRecovery = (t) => t.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+const byRecovery = (t) => derive(cleanRecovery(t), 'recovery');
+const byPassword = async (key, pw) => { const salt = crypto.randomBytes(16).toString('hex'); return { salt, password: box(await scrypt(pw, salt), key) }; };
+const isVault = (v) => v?.encrypted === 1;
+
+const BACKUPS = path.join(DIR, 'backups'), AUTH = path.join(DIR, 'auth.json'), SESSIONS = path.join(DIR, 'sessions.json'), COOKIE = 'dashboard_session', DAY = 864e5;
+const backups = () => fs.readdirSync(BACKUPS).filter((f) => /^\d{4}-\d\d-\d\d\.json$/.test(f)).sort().map((f) => path.join(BACKUPS, f));
+fs.mkdirSync(BACKUPS, { recursive: true });
+let stored, old, sessions; // old: the password file from before encryption, removed once the entries are locked
+try { stored = readJson(FILE, null); } catch (e) { console.error(`Could not read ${FILE}. It was left untouched. Restore a copy from data/backups, then start again.`); process.exit(1); }
+try { old = isVault(stored) ? null : readJson(AUTH, null); } catch (e) { console.error(`Could not read ${AUTH}. Delete it to choose a new password.`); process.exit(1); }
+try { sessions = readJson(SESSIONS, {}); } catch (e) { sessions = {}; } // worst case, everyone signs in again
+let vault = isVault(stored) ? stored : null, key = null, data = null, fails = 0, lockedUntil = 0, busy = false; // key and data are set only while someone is signed in
+const lock = () => { key = data = null; };
+function unlock(k) {
+  if (key) return;
+  try { data = JSON.parse(unbox(k, vault.data)); key = k; } catch (e) { lock(); throw Object.assign(new Error('The entries could not be unlocked.'), { damaged: true }); }
+  tidy();
 }
-function save(next) {
-  const d = new Date(), stamp = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'), bak = path.join(DIR, 'backups', stamp + '.json');
+function tidy() { // lock anything still readable from before encryption
+  for (const f of backups()) { let v; try { v = readJson(f); } catch (e) { console.error(`${f} is damaged and was left as it is. It may be readable without a password.`); continue; } if (!isVault(v)) replace(f, JSON.stringify({ ...vault, data: box(key, Buffer.from(JSON.stringify(v))) })); }
+  fs.rmSync(AUTH, { force: true }); old = null;
+}
+function save(next, keys = {}) {
+  const d = new Date(), stamp = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'), bak = path.join(BACKUPS, stamp + '.json');
   if (fs.existsSync(FILE) && !fs.existsSync(bak)) { // first save of the day keeps yesterday's state
-    fs.copyFileSync(FILE, bak);
-    fs.readdirSync(path.dirname(bak)).filter((f) => /^\d{4}-\d\d-\d\d\.json$/.test(f)).sort().slice(0, -30).forEach((f) => fs.unlinkSync(path.join(path.dirname(bak), f)));
+    fs.copyFileSync(FILE, bak); backups().slice(0, -30).forEach((f) => fs.unlinkSync(f));
   }
-  fs.writeFileSync(FILE + '.tmp', JSON.stringify(next, null, 1)); // write aside, then swap, so a crash cannot leave half a file
-  fs.renameSync(FILE + '.tmp', FILE);
+  const v = { ...vault, ...keys, data: box(key, Buffer.from(JSON.stringify(next))) };
+  replace(FILE, JSON.stringify(v)); vault = v; data = next;
+}
+async function encrypt(pw) { // first password, or first sign-in after an older version
+  const k = crypto.randomBytes(32), recovery = newRecovery(), text = JSON.stringify(stored || {});
+  const v = { encrypted: 1, ...await byPassword(k, pw), recovery: box(byRecovery(recovery), k), data: box(k, Buffer.from(text)) };
+  if (!unbox(unbox(await scrypt(pw, v.salt), v.password), v.data).equals(Buffer.from(text))) throw new Error('The locked copy did not match.'); // prove it opens before replacing anything
+  replace(FILE, JSON.stringify(v)); vault = v; stored = null; sessions = {}; unlock(k);
+  return recovery;
 }
 
 /* ---------- password and sessions ---------- */
-const AUTH = path.join(DIR, 'auth.json'), SESSIONS = path.join(DIR, 'sessions.json'), COOKIE = 'dashboard_session', DAY = 864e5;
-const load = (f, or) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return or; console.error(`Could not read ${f}. See "Forgot your password" in the README.`); process.exit(1); } };
-const store = (f, v) => { fs.writeFileSync(f + '.tmp', JSON.stringify(v), { mode: 0o600 }); fs.renameSync(f + '.tmp', f); };
-let auth = load(AUTH, null), sessions = load(SESSIONS, {}), fails = 0, lockedUntil = 0, busy = false;
 const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
-const scrypt = (pw, salt) => new Promise((ok, no) => crypto.scrypt(pw.normalize('NFKC'), Buffer.from(salt, 'hex'), 64, { N: 65536, r: 8, p: 1, maxmem: 128 * 1024 * 1024 }, (e, k) => e ? no(e) : ok(k)));
-async function setPassword(pw) { const salt = crypto.randomBytes(16).toString('hex'), hash = (await scrypt(pw, salt)).toString('hex'); store(AUTH, { salt, hash }); auth = { salt, hash }; }
-const matches = async (pw) => crypto.timingSafeEqual(await scrypt(pw, auth.salt), Buffer.from(auth.hash, 'hex'));
 const token = (req) => (req.headers.cookie || '').split(/; */).find((c) => c.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1) || '';
-const signedIn = (req) => { const t = token(req); return !!t && sessions[sha(t)] > Date.now(); }; // only hashes are stored, so the file cannot be used to sign in
+function signedIn(req) { // the cookie also unlocks the entries after a restart; the file holds only its hash and a locked key
+  const t = token(req), s = t && vault && sessions[sha(t)];
+  if (!s || !(s.until > Date.now())) return false;
+  if (!key) try { unlock(unbox(derive(t, 'session'), s.key)); } catch (e) { return false; }
+  return true;
+}
 function startSession(keep) {
   const t = crypto.randomBytes(32).toString('hex'), now = Date.now();
-  sessions = Object.fromEntries(Object.entries(sessions).filter(([, until]) => until > now)); sessions[sha(t)] = now + (keep ? 30 : 1) * DAY; store(SESSIONS, sessions);
+  sessions = Object.fromEntries(Object.entries(sessions).filter(([, s]) => s.until > now)); sessions[sha(t)] = { until: now + (keep ? 30 : 1) * DAY, key: box(derive(t, 'session'), key) }; replace(SESSIONS, JSON.stringify(sessions));
   return `${COOKIE}=${t}; HttpOnly; SameSite=Strict; Path=/${keep ? '; Max-Age=2592000' : ''}`;
 }
-const LONG = 'Use at least 8 characters.', okPw = (p) => typeof p === 'string' && p.length >= 8 && p.length <= 200;
+const LONG = 'Use at least 8 characters.', okPw = (p) => typeof p === 'string' && p.length >= 8 && p.length <= 200, okText = (p) => typeof p === 'string' && p.length <= 200;
 async function account(action, b, req) { // returns [status, body, cookie]
-  if (action === 'logout') { delete sessions[sha(token(req))]; store(SESSIONS, sessions); return [200, {}, `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`]; }
+  if (action === 'logout') { delete sessions[sha(token(req))]; replace(SESSIONS, JSON.stringify(sessions)); lock(); return [200, {}, `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`]; }
   if (action === 'setup') {
-    if (auth) return [409, { error: 'A password is already set. Reload the page to sign in.' }];
+    if (vault || old) return [409, { error: 'A password is already set. Reload the page to sign in.' }];
     if (!okPw(b.password)) return [400, { error: LONG }];
-    await setPassword(b.password); return [200, {}, startSession(b.keep)];
+    const recovery = await encrypt(b.password); return [200, { recovery }, startSession(b.keep)];
   }
-  if (action === 'password' && !signedIn(req)) return [401, { error: 'Sign in again first.' }];
-  if (!auth) return [409, { error: 'Choose a password first. Reload the page.' }];
+  if ((action === 'password' || action === 'recovery') && !signedIn(req)) return [401, { error: 'Sign in again first.' }];
+  if (!vault && !(old && action === 'login')) return [409, { error: old ? 'Sign in with your password once first.' : 'Choose a password first. Reload the page.' }];
   const wait = Math.ceil((lockedUntil - Date.now()) / 1000);
   if (wait > 0) return [429, { error: `Too many tries. Wait ${wait} seconds.` }];
-  if (action === 'password' && !okPw(b.next)) return [400, { error: LONG }];
-  if (typeof b.password !== 'string' || b.password.length > 200 || !await matches(b.password)) {
+  if ((action === 'password' || action === 'recover') && !okPw(b.next)) return [400, { error: LONG }];
+  let k = null; const given = action === 'recover' ? b.recovery : b.password;
+  if (okText(given)) {
+    if (!vault) { if (crypto.timingSafeEqual(await scrypt(given, old.salt, 64), Buffer.from(old.hash, 'hex'))) { const recovery = await encrypt(given); fails = 0; return [200, { recovery }, startSession(b.keep)]; } }
+    else { const by = action === 'recover' ? byRecovery(given) : await scrypt(given, vault.salt); try { k = unbox(by, action === 'recover' ? vault.recovery : vault.password); } catch (e) { /* wrong */ } }
+  }
+  if (!k) {
     if (++fails >= 5) lockedUntil = Date.now() + Math.min(30 * 2 ** (fails - 5), 900) * 1000;
-    return [403, { error: 'That password is not right.' }];
+    return [403, { error: action === 'recover' ? 'That recovery key is not right.' : 'That password is not right.' }];
   }
   fails = 0; lockedUntil = 0;
-  if (action === 'password') { await setPassword(b.next); sessions = {}; } // signs out every other browser
+  if (action === 'recovery') { const recovery = newRecovery(); unlock(k); save(data, { recovery: box(byRecovery(recovery), k) }); return [200, { recovery }]; }
+  const keys = action === 'login' ? null : await byPassword(k, b.next);
+  unlock(k);
+  if (keys) { save(data, keys); sessions = {}; } // a new password signs out every other browser
   return [200, {}, startSession(b.keep)];
 }
 
@@ -66,12 +106,12 @@ http.createServer((req, res) => {
   if (!HOSTS.includes(req.headers.host) || (from && !HOSTS.includes(from.replace('http://', '')))) return send(403, '{}');
   const url = req.url.split('?')[0];
   const inside = signedIn(req), go = (to) => send(302, '', 'text/plain', { Location: to });
-  if (req.method === 'GET' && url === '/login') return inside ? go('/') : send(200, fs.readFileSync(path.join(__dirname, 'login.html'), 'utf8').replace('data-first="no"', `data-first="${auth ? 'no' : 'yes'}"`), 'text/html');
+  if (req.method === 'GET' && url === '/login') return inside ? go('/') : send(200, fs.readFileSync(path.join(__dirname, 'login.html'), 'utf8').replace('data-first="no"', `data-first="${vault || old ? 'no' : 'yes'}"`), 'text/html');
   // The demo page carries only made-up entries, so it needs no password. The real ones stay behind /api/data.
   if (req.method === 'GET' && url === '/demo') return send(200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html');
   if (req.method === 'GET' && url === '/demo.js') return send(200, fs.readFileSync(path.join(__dirname, 'demo.js')), 'text/javascript');
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) return !inside ? go('/login') : send(200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html');
-  const action = /^\/api\/(setup|login|logout|password)$/.exec(url)?.[1];
+  const action = /^\/api\/(setup|login|logout|password|recover|recovery)$/.exec(url)?.[1];
   if (!inside && !action) return send(401, '{}');
   if (req.method === 'GET' && url === '/api/data') return send(200, JSON.stringify(data));
   if (req.method === 'POST' && (action || url === '/api/data') && /^application\/json/.test(req.headers['content-type'] || '')) {
@@ -82,12 +122,13 @@ http.createServer((req, res) => {
       if (action) {
         if (busy) return send(429, JSON.stringify({ error: 'One moment, then try again.' })); // one guess at a time
         busy = true;
-        try { const [code, body, cookie] = await account(action, isObj(b) ? b : {}, req); send(code, JSON.stringify(body), undefined, cookie ? { 'Set-Cookie': cookie } : {}); } catch (e) { console.error('Sign-in problem:', e.message); send(500, JSON.stringify({ error: 'Something went wrong. Check the dashboard window.' })); } finally { busy = false; }
+        try { const [code, body, cookie] = await account(action, isObj(b) ? b : {}, req); send(code, JSON.stringify(body), undefined, cookie ? { 'Set-Cookie': cookie } : {}); } catch (e) { console.error('Sign-in problem:', e.message); send(500, JSON.stringify({ error: e.damaged ? 'That is right, but the entries file is damaged. Restore a copy from data/backups.' : 'Something went wrong. Check the dashboard window.' })); } finally { busy = false; }
         return;
       }
+      if (!signedIn(req)) return send(401, '{}'); // signed out while this was arriving
       if (!/^[a-z]+(_[\w-]+)?$/i.test(b?.id || '') || !isObj(b.patch)) return send(400, '{}');
       const next = { ...data, [b.id]: merge(data[b.id] || {}, b.patch) };
-      try { save(next); data = next; send(200, '{}'); } catch (e) { console.error('Save failed:', e.message); send(500, '{}'); }
+      try { save(next); send(200, '{}'); } catch (e) { console.error('Save failed:', e.message); send(500, '{}'); }
     });
     return;
   }
