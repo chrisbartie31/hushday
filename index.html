@@ -344,7 +344,7 @@ ${x.target !== null && x.target !== undefined ? `<div style="margin-top:14px">${
     return `<div class="head"><h1>Setup</h1><p>Make the checklist yours. Changes save as you type.</p></div>
 <section class="card" style="margin-top:20px"><h2 style="margin-bottom:12px">Daily checklist</h2>${hs.map((h, i) => `<div class="hab"><input class="in" id="ht-${h.id}" data-doc="settings" data-p="habits.${h.id}.t" maxlength="120" aria-label="Habit" value="${esc(h.t)}"><select class="in" id="hg-${h.id}" data-doc="settings" data-p="habits.${h.id}.g" aria-label="Area">${Object.keys(AREA).map((a) => `<option ${a === h.g ? 'selected' : ''}>${a}</option>`).join('')}</select><div class="days">${DN.map((n, j) => `<button id="hd-${h.id}-${j}" data-a="hday" data-x="${h.id}" data-y="${j}" aria-label="${n}" aria-pressed="${h.days.includes(j)}">${n[0]}</button>`).join('')}</div><span class="mv"><button class="ib" id="hu-${h.id}" data-a="hmove" data-x="${h.id}" data-y="-1" aria-label="Move up" ${i ? '' : 'disabled'}>${ico('M5 15l7-7 7 7', 18)}</button><button class="ib" id="hn-${h.id}" data-a="hmove" data-x="${h.id}" data-y="1" aria-label="Move down" ${i < hs.length - 1 ? '' : 'disabled'}>${ico('M5 9l7 7 7-7', 18)}</button><button class="ib" id="hx-${h.id}" data-a="hdel" data-x="${h.id}" aria-label="Remove ${esc(h.t)}">${ico(X, 18)}</button></span></div>`).join('')}<form data-f="habit" style="display:flex;gap:8px;margin-top:14px"><input class="in" id="newhab" maxlength="120" aria-label="New habit" placeholder="Add a habit"><button class="btn">Add</button></form><p class="dim sm" style="margin-top:12px">The letters are the days a habit is due. Removing a habit keeps your history.</p></section>
 <div class="row"><section class="card" style="flex:1 1 300px"><h2 style="margin-bottom:14px">About you</h2><div class="grid"><label class="f">Your name<input id="sname" data-doc="settings" data-p="name" maxlength="40" value="${esc(s.name)}"></label><div class="grid g2"><label class="f">Currency symbol<input id="scur" data-doc="settings" data-p="cur" maxlength="4" value="${esc(s.cur)}"></label><label class="f">Glasses of water a day<input id="swater" type="number" min="1" max="20" data-doc="settings" data-p="water" value="${esc(s.water)}"></label></div></div></section>
-<section class="card" style="flex:1 1 300px"><h2>Your data</h2><p class="soft" style="margin:8px 0 16px">${isDemo ? 'In the demo, nothing is stored.' : window.claude ? 'Entries are stored in your own private space.' : 'Entries are stored on this computer, in the data folder next to the app.'} Copy a backup now and then and paste it into a file you keep.</p><button class="btn" id="bk" data-a="backup">Copy a backup</button><p style="margin-top:16px" class="dim" id="saved"></p></section>${window.claude || demo ? '' : `<section class="card" style="flex:1 1 300px"><h2>Sign-in</h2><p class="soft" style="margin:8px 0 16px">Changing your password signs out every other browser.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="cp" data-a="pw">Change password</button><button class="btn" id="so" data-a="signout">Sign out</button></div></section>`}</div>`;
+<section class="card" style="flex:1 1 300px"><h2>Your data</h2><p class="soft" style="margin:8px 0 16px">${isDemo ? 'In the demo, nothing is stored.' : window.claude ? 'Entries are stored in your own private space.' : 'Entries are encrypted on this computer, in the data folder next to the app.'} Copy a backup now and then and paste it into a file you keep.${window.claude || isDemo ? '' : ' That copy is plain text, so keep it somewhere private.'}</p><button class="btn" id="bk" data-a="backup">Copy a backup</button><p style="margin-top:16px" class="dim" id="saved"></p></section>${window.claude || demo ? '' : `<section class="card" style="flex:1 1 300px"><h2>Sign-in</h2><p class="soft" style="margin:8px 0 16px">Changing your password signs out every other browser. A new recovery key replaces the one you saved.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="cp" data-a="pw">Change password</button><button class="btn" id="rk" data-a="rk">New recovery key</button><button class="btn" id="so" data-a="signout">Sign out</button></div></section>`}</div>`;
   }
 };
 const IDEAS = [{ t: 'Run 500 km', area: 'Training', target: 500, now: 0, unit: 'km' }, { t: 'Read 20 books', area: 'Mind', target: 20, now: 0, unit: 'books' }, { t: 'Save for a trip', area: 'Goals', target: 1000, now: 0, unit: '' }, { t: 'Sleep 8 hours, 100 nights', area: 'Health', target: 100, now: 0, unit: 'nights' }];
@@ -388,6 +388,20 @@ let tt, undo;
 function toast(t, fn) { undo = fn; $('#toast span').textContent = t; $('#toast button').hidden = !fn; $('#toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => { $('#toast').hidden = true; }, 7000); }
 
 /* ---------- dialogs ---------- */
+function rkDlg() {
+  dlg = { type: 'rk', v: {} };
+  $('#dlg').innerHTML = `<form data-f="dlg" novalidate><h2>New recovery key</h2><p class="soft">It gets you back in if you forget your password. The key you saved before stops working.</p><label class="f">Current password<input id="d-old" type="password" autocomplete="current-password" maxlength="200"></label><p class="err" role="alert"></p><div class="end"><button type="button" class="btn" data-a="close">Cancel</button><button class="btn main">Make a new key</button></div></form>`;
+  $('#dlg').showModal();
+}
+async function saveRk() {
+  const err = (t) => { const e = $('#dlg .err'); if (e) e.textContent = t; };
+  try {
+    const r = await fetch('/api/recovery', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#d-old').value }) }), d = await r.json();
+    if (!r.ok) return err(d.error);
+    $('#dlg').innerHTML = `<form method="dialog"><h2>Save this recovery key</h2><p class="soft">It is shown only once. Keep it in a password manager or on paper, away from this computer.</p><p id="newkey" style="margin:16px 0;font:600 18px/1.6 ui-monospace,Consolas,monospace;user-select:all;overflow-wrap:anywhere">${d.recovery}</p><div class="end"><button type="button" class="btn main" data-a="close">I saved it</button></div></form>`;
+    $('#dlg').addEventListener('close', () => $('#newkey')?.remove(), { once: true });
+  } catch (e) { err('The dashboard is not running. Start it and try again.'); }
+}
 function pwDlg() {
   dlg = { type: 'pw', v: {} }; const f = (k, l, a) => `<label class="f">${l}<input id="d-${k}" type="password" autocomplete="${a}" maxlength="200"></label>`;
   $('#dlg').innerHTML = `<form data-f="dlg" novalidate><h2>Change password</h2>${f('old', 'Current password', 'current-password')}${f('new', 'New password, at least 8 characters', 'new-password')}${f('again', 'New password again', 'new-password')}<p class="err" role="alert"></p><div class="end"><button type="button" class="btn" data-a="close">Cancel</button><button class="btn main">Save</button></div></form>`;
@@ -413,6 +427,7 @@ function openDlg(d) {
 const num = (v) => v === '' || v === null || v === undefined || isNaN(+v) ? null : +v;
 function saveDlg() {
   if (dlg.type === 'pw') return savePw();
+  if (dlg.type === 'rk') return saveRk();
   const { type, id, v } = dlg, err = (t) => { $('#dlg .err').textContent = t; };
   if (type === 'exp') {
     const a = Math.round(num(v.a) * 100) / 100; if (!(a > 0)) return err('Enter an amount above zero.'); if (!/^\d{4}-\d\d-\d\d$/.test(v.d)) return err('Pick a date.'); if (!v.c) return err('Add a category on the Budget page first.');
@@ -449,7 +464,7 @@ const A = {
   hday(x, y) { const d = S().habits[x].days, n = d.includes(+y) ? d.filter((i) => i !== +y) : [...d, +y].sort(); putS({ habits: { [x]: { days: n } } }); render(); },
   hmove(x, y) { const a = sorted(S().habits).filter((h) => !h.end).map((h) => h.id), i = a.indexOf(x), j = i + +y; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; putS({ habits: Object.fromEntries(a.map((id, o) => [id, { o }])) }); render(); },
   hdel(x) { putS({ habits: { [x]: { end: now() } } }); render(); toast('Habit removed', () => putS({ habits: { [x]: { end: null } } })); },
-  close: closeDlg, pw: pwDlg,
+  close: closeDlg, pw: pwDlg, rk: rkDlg,
   async signout() {
     flushAll(); for (let i = 0; i < 30 && (Object.keys(pend).length || Object.keys(fly).length); i++) await new Promise((r) => setTimeout(r, 100));
     if (Object.keys(pend).length || Object.keys(fly).length) return toast('Some changes are not saved yet, so you are still signed in.');
@@ -504,7 +519,7 @@ function start(d) {
   side(); connect(); if (d?.dlg) openDlg(d.dlg);
 }
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => { const p = {}; for (const id in { ...fly, ...pend }) p[id] = merge(fly[id] || {}, pend[id] || {}); return { cur, month, range, tRange, dlg: dlg?.type === 'pw' ? null : dlg, pend: p }; });
+hot?.snapshot?.(() => { const p = {}; for (const id in { ...fly, ...pend }) p[id] = merge(fly[id] || {}, pend[id] || {}); return { cur, month, range, tRange, dlg: ['pw', 'rk'].includes(dlg?.type) ? null : dlg, pend: p }; });
 if (hot?.ready) hot.ready(start); else start(hot?.data);
 }
 </script>

@@ -17,15 +17,16 @@ form{align-self:center;justify-self:center;width:min(380px,100% - 40px);display:
 h1{margin:0;font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.02em}
 p{margin:0;color:#b4b4b4}
 label{display:block;font-size:14px;color:#b4b4b4}
-input[type=password]{display:block;width:100%;height:50px;margin-top:6px;padding:0 14px;border:1px solid #3a3a3a;border-radius:10px;background:#0b0b0b;color:#f2f2f2;font:inherit;font-size:16px}
-input[type=password]:focus{outline:0;border-color:#d5d2cf}
+input:not([type=checkbox]){display:block;width:100%;height:50px;margin-top:6px;padding:0 14px;border:1px solid #3a3a3a;border-radius:10px;background:#0b0b0b;color:#f2f2f2;font:inherit;font-size:16px}
+input:not([type=checkbox]):focus{outline:0;border-color:#d5d2cf}
 .keep{display:flex;gap:12px;align-items:center;min-height:44px;font-size:16px;color:#f2f2f2}.keep input{width:22px;height:22px;margin:0;accent-color:#d5d2cf}
 button{height:50px;border:0;border-radius:10px;background:linear-gradient(#f0edea,#b5b1ad);color:#111;font:inherit;font-weight:600;cursor:pointer}button:hover{background:#f0edea}button:disabled{opacity:.6}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 .try{display:grid;place-items:center;min-height:50px;border:1px solid #3a3a3a;border-radius:10px;color:#f2f2f2;text-decoration:none;font-weight:500}.try:hover{background:#242424}
 .err{color:#ff9a94}.err:empty{display:none}
-details{color:#b4b4b4;font-size:15px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}code{color:#f2f2f2}
-[data-first=no] .new,[data-first=yes] .old{display:none}
+[hidden]{display:none!important}h1:focus{outline:0}
+#key{padding:16px;border:1px solid #3a3a3a;border-radius:10px;background:#0b0b0b;font:600 19px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.04em;text-align:center;user-select:all}
+button.try{background:none;font-size:16px}button.link{height:44px;padding:0;background:none;color:#b4b4b4;font-weight:400;text-align:left}button.link:hover{background:none;color:#fff;text-decoration:underline}
 @media(max-width:760px){body{padding:0}.pane{border:0;border-radius:0;grid-template-columns:1fr;grid-template-rows:230px 1fr}.art{border:0;border-bottom:1px solid #262626}.art svg{width:460px;left:50%;top:44px;transform:translateX(-50%)}.art strong{left:20px;top:20px}form{align-self:start}}
 </style>
 </head>
@@ -33,32 +34,52 @@ details{color:#b4b4b4;font-size:15px}summary{cursor:pointer;min-height:44px;disp
 <main class="pane">
 <div class="art"><svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="s" x1="1" x2="0" y2="1"><stop stop-color="#f0edea"/><stop offset="1" stop-color="#5f5c58"/></linearGradient><linearGradient id="r" x1="1" x2="0" y2="1"><stop stop-color="#c9353a"/><stop offset="1" stop-color="#4a0e10"/></linearGradient></defs><g fill="none" stroke-width="32" transform="rotate(-70 90 90)"><circle cx="90" cy="90" r="68" pathLength="100" stroke="#1b1b1b" stroke-dasharray="15 200" stroke-dashoffset="-84"/><circle cx="90" cy="90" r="68" pathLength="100" stroke="url(#r)" stroke-dasharray="21 200" stroke-dashoffset="-61.500"/><circle cx="90" cy="90" r="68" pathLength="100" stroke="url(#s)" stroke-dasharray="60 200"/></g></svg><strong>My dashboard</strong></div>
 <form id="f" novalidate>
-<h1 class="old">Welcome back</h1><p class="old">Enter your password to open your dashboard.</p>
-<h1 class="new">Choose a password</h1><p class="new">You will use it to open your dashboard on this computer. It is stored here only, in scrambled form.</p>
-<label for="pw">Password<input id="pw" type="password" maxlength="200" autofocus></label>
-<label for="pw2" class="new">Password again<input id="pw2" type="password" maxlength="200" autocomplete="new-password"></label>
-<label class="keep"><input id="keep" type="checkbox" checked>Keep me signed in for 30 days</label>
+<h1 id="h" tabindex="-1"></h1><p id="t"></p>
+<label for="rk" data-in="recover">Recovery key<input id="rk" type="text" maxlength="100" autocomplete="off" spellcheck="false"></label>
+<label for="pw" data-in="first login recover"><span id="pwl">Password</span><input id="pw" type="password" maxlength="200" autofocus></label>
+<label for="pw2" data-in="first recover">Password again<input id="pw2" type="password" maxlength="200" autocomplete="new-password"></label>
+<label class="keep" data-in="first login recover"><input id="keep" type="checkbox" checked>Keep me signed in for 30 days</label>
+<output id="key" data-in="key"></output>
+<button type="button" class="try" id="copy" data-in="key">Copy the key</button>
 <p class="err" id="err" role="alert"></p>
-<button id="go"><span class="old">Sign in</span><span class="new">Save and open</span></button>
-<a class="try" href="/demo">Try it with sample data</a>
-<details class="old"><summary>Forgot your password?</summary><p>Stop the dashboard, delete <code>auth.json</code> and <code>sessions.json</code> from its <code>data</code> folder, then start it again to choose a new one. Your entries stay.</p></details>
+<button id="go"></button>
+<a class="try" href="/demo" data-in="first login">Try it with sample data</a>
+<button type="button" class="link" id="swap" data-in="login recover"></button>
 </form>
 </main>
 <script>
 {
-const $ = (id) => document.getElementById(id), first = document.documentElement.dataset.first === 'yes';
-$('pw').autocomplete = first ? 'new-password' : 'current-password';
-if (first) document.title = 'Choose a password';
+const $ = (id) => document.getElementById(id);
+const TEXT = {
+  first: ['Choose a password', 'It opens your dashboard and encrypts your entries on this computer. Next you get a recovery key, in case you forget it.', 'Save and continue'],
+  login: ['Welcome back', 'Enter your password to open your dashboard.', 'Sign in', 'Forgot your password?'],
+  recover: ['Use your recovery key', 'Enter the key you saved, then choose a new password. Your entries stay.', 'Save and open', 'Back to sign in'],
+  key: ['Save your recovery key', 'Your entries are now encrypted. If you forget your password, this key is the only way back in, and nobody can look it up for you. Keep it in a password manager or on paper, away from this computer.', 'I saved it, open my dashboard'],
+};
+let mode;
+function show(m) {
+  mode = m; const [h, t, go, swap] = TEXT[m];
+  $('h').textContent = document.title = h; $('t').textContent = t; $('go').textContent = go; $('swap').textContent = swap || ''; $('err').textContent = '';
+  document.querySelectorAll('[data-in]').forEach((e) => { e.hidden = !e.dataset.in.split(' ').includes(m); });
+  $('pwl').textContent = m === 'recover' ? 'New password' : 'Password'; $('pw').autocomplete = m === 'login' ? 'current-password' : 'new-password'; $('pw').value = $('pw2').value = '';
+  (m === 'key' ? $('h') : m === 'recover' ? $('rk') : $('pw')).focus();
+}
+show(document.documentElement.dataset.first === 'yes' ? 'first' : 'login');
+$('swap').onclick = () => show(mode === 'login' ? 'recover' : 'login');
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('key').textContent); $('copy').textContent = 'Copied'; } catch (e) { getSelection().selectAllChildren($('key')); $('copy').textContent = 'Selected. Press Ctrl+C or Cmd+C'; } };
 $('f').addEventListener('submit', async (e) => {
-  e.preventDefault(); const err = (t) => { $('err').textContent = t; }, password = $('pw').value; err('');
-  if (!password) return err('Enter your password.');
-  if (first && password.length < 8) return err('Use at least 8 characters.');
-  if (first && password !== $('pw2').value) return err('The two passwords do not match.');
+  e.preventDefault(); if (mode === 'key') return location.replace('/');
+  const err = (t) => { $('err').textContent = t; }, password = $('pw').value, keep = $('keep').checked; err('');
+  if (mode === 'recover' && !$('rk').value.trim()) return err('Enter your recovery key.');
+  if (!password) return err(mode === 'login' ? 'Enter your password.' : 'Choose a password.');
+  if (mode !== 'login' && password.length < 8) return err('Use at least 8 characters.');
+  if (mode !== 'login' && password !== $('pw2').value) return err('The two passwords do not match.');
   $('go').disabled = true;
   try {
-    const r = await fetch(first ? '/api/setup' : '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password, keep: $('keep').checked }) });
-    if (r.ok) return location.replace('/');
-    err((await r.json()).error || 'That did not work. Try again.'); $('pw').select();
+    const [url, body] = mode === 'recover' ? ['recover', { recovery: $('rk').value, next: password, keep }] : [mode === 'first' ? 'setup' : 'login', { password, keep }];
+    const r = await fetch('/api/' + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), d = await r.json();
+    if (r.ok && !d.recovery) return location.replace('/');
+    if (r.ok) { $('key').textContent = d.recovery; show('key'); } else { err(d.error || 'That did not work. Try again.'); $(mode === 'recover' ? 'rk' : 'pw').select(); }
   } catch (x) { err('The dashboard is not running. Start it and try again.'); }
   $('go').disabled = false;
 });
