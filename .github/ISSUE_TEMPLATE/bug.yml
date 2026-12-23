@@ -1,0 +1,25 @@
+name: Something is broken
+description: Report a bug
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Leave out your real entries, password and recovery key. Report security problems privately from the Security tab.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      description: If it also happens in the demo, say so.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Your system, browser and Node.js version
+      placeholder: Windows 11, Chrome, Node 22
