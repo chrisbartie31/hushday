@@ -16,6 +16,11 @@ test('everything is closed before a password is chosen', async () => {
   assert.equal((await call('POST', '/api/data', { id: 'settings', patch: { a: 1 } })).code, 401);
   assert.match((await call('GET', '/login')).text, /data-first="yes"/);
 });
+test('the demo opens without a password and holds no real entries', async () => {
+  assert.equal((await call('GET', '/demo')).code, 200);
+  assert.match((await call('GET', '/demo.js')).text, /sampleData/);
+  assert.equal((await call('GET', '/api/data')).code, 401);
+});
 test('setup needs a long enough password and works once', async () => {
   assert.equal((await call('POST', '/api/setup', { password: 'short' })).code, 400);
   const r = await call('POST', '/api/setup', { password: PW, keep: true });

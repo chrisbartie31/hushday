@@ -11,7 +11,7 @@
 body{margin:0;min-height:100vh;padding:12px;display:flex;background:#050505;color:#f2f2f2;font:16px/1.4 Figtree,"Segoe UI",system-ui,sans-serif}
 .pane{flex:1;display:grid;grid-template-columns:1.1fr 1fr;border:1px solid #262626;border-radius:18px;background:linear-gradient(#141414,#0b0b0b);overflow:hidden}
 .art{position:relative;overflow:hidden;border-right:1px solid #262626;background:#080808}
-.art svg{position:absolute;width:125%;left:-38%;top:50%;transform:translateY(-50%)}
+.art svg{position:absolute;width:115%;left:-38%;top:56%;transform:translateY(-50%)}
 .art strong{position:absolute;left:32px;top:28px;font-size:24px;letter-spacing:-.02em}
 form{align-self:center;justify-self:center;width:min(380px,100% - 40px);display:grid;gap:18px;padding:32px 0}
 h1{margin:0;font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.02em}
@@ -22,6 +22,7 @@ input[type=password]:focus{outline:0;border-color:#d5d2cf}
 .keep{display:flex;gap:12px;align-items:center;min-height:44px;font-size:16px;color:#f2f2f2}.keep input{width:22px;height:22px;margin:0;accent-color:#d5d2cf}
 button{height:50px;border:0;border-radius:10px;background:linear-gradient(#f0edea,#b5b1ad);color:#111;font:inherit;font-weight:600;cursor:pointer}button:hover{background:#f0edea}button:disabled{opacity:.6}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
+.try{display:grid;place-items:center;min-height:50px;border:1px solid #3a3a3a;border-radius:10px;color:#f2f2f2;text-decoration:none;font-weight:500}.try:hover{background:#242424}
 .err{color:#ff9a94}.err:empty{display:none}
 details{color:#b4b4b4;font-size:15px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}code{color:#f2f2f2}
 [data-first=no] .new,[data-first=yes] .old{display:none}
@@ -39,6 +40,7 @@ details{color:#b4b4b4;font-size:15px}summary{cursor:pointer;min-height:44px;disp
 <label class="keep"><input id="keep" type="checkbox" checked>Keep me signed in for 30 days</label>
 <p class="err" id="err" role="alert"></p>
 <button id="go"><span class="old">Sign in</span><span class="new">Save and open</span></button>
+<a class="try" href="/demo">Try it with sample data</a>
 <details class="old"><summary>Forgot your password?</summary><p>Stop the dashboard, delete <code>auth.json</code> and <code>sessions.json</code> from its <code>data</code> folder, then start it again to choose a new one. Your entries stay.</p></details>
 </form>
 </main>

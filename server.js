@@ -67,6 +67,9 @@ http.createServer((req, res) => {
   const url = req.url.split('?')[0];
   const inside = signedIn(req), go = (to) => send(302, '', 'text/plain', { Location: to });
   if (req.method === 'GET' && url === '/login') return inside ? go('/') : send(200, fs.readFileSync(path.join(__dirname, 'login.html'), 'utf8').replace('data-first="no"', `data-first="${auth ? 'no' : 'yes'}"`), 'text/html');
+  // The demo page carries only made-up entries, so it needs no password. The real ones stay behind /api/data.
+  if (req.method === 'GET' && url === '/demo') return send(200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html');
+  if (req.method === 'GET' && url === '/demo.js') return send(200, fs.readFileSync(path.join(__dirname, 'demo.js')), 'text/javascript');
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) return !inside ? go('/login') : send(200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html');
   const action = /^\/api\/(setup|login|logout|password)$/.exec(url)?.[1];
   if (!inside && !action) return send(401, '{}');

@@ -1,19 +1,47 @@
-# personal_dashboard
+# Personal dashboard
 
-A private daily dashboard: checklist, mood, sleep, water, training, goals, budget, journal and trends.
+A private daily dashboard that runs on your own computer: checklist, mood, sleep, water, training, goals, budget, journal and trends.
 
-- `index.html` is the whole app: plain HTML, CSS and JavaScript, with no build step.
-- It runs as a claude.ai artifact and saves through the artifact's `db` and `user` capabilities, in the signed-in person's private space (`data/users/<id>`).
-- It also runs on your own computer, see below. Opened straight from disk, nothing is saved.
-- `designs/` holds the mockups the look was chosen from.
+![The Today page with a checklist, progress ring, budget and goals](docs/today.png)
 
-## Run it on your computer
+- **Yours only.** Entries stay in a file on your computer. No account, no tracking, no cloud.
+- **Nothing to install** apart from Node.js. No packages and no build step.
+- **Free and open source** under the MIT license.
 
-Needs [Node.js](https://nodejs.org). Double-click `start.cmd`, or run `node server.js` and open http://localhost:2027.
+## Try it
+
+You need [Node.js](https://nodejs.org) 22 or newer. Download this repository, then:
+
+- **Windows:** double-click `start.cmd`
+- **Mac or Linux:** run `sh start.sh`
+- **Anywhere:** run `node server.js` and open http://localhost:2027
+
+Choose **Try it with sample data** to look around first. The demo is filled with made-up entries and never saves anything or touches your own.
+
+## A closer look
+
+**Trends** shows your streak, your averages and the whole year, one square per day.
+
+![The Trends page with a grid of the year](docs/trends.png)
+
+**Budget** tracks spending against monthly limits and tells you roughly what is left per day.
+
+![The Budget page with categories and limits](docs/budget.png)
+
+It fits small screens too.
+
+<p>
+<img src="docs/phone-today.png" width="250" alt="Today on a narrow screen">
+<img src="docs/phone-goals.png" width="250" alt="Goals on a narrow screen">
+<img src="docs/phone-budget.png" width="250" alt="Budget on a narrow screen">
+</p>
+
+## Your data
 
 - Entries are saved to `data/dashboard.json`, with a daily copy in `data/backups` for the last 30 days used. Git ignores that folder.
 - The first time, you choose a password. After that the dashboard asks for it, or keeps you signed in for 30 days.
-- Only this computer can reach it. Entries are separate from the claude.ai version.
+- Only this computer can reach the dashboard, so it does not open on your phone yet.
+- The page loads its font from Google Fonts. Offline, it uses a system font instead.
 
 ### Forgot your password
 
@@ -21,9 +49,19 @@ Stop the dashboard, delete `data/auth.json` and `data/sessions.json`, then start
 
 The password protects the page, not the files: anyone who can open the `data` folder can read your entries. Use disk encryption if that matters to you.
 
-## Tests
+## Working on it
 
-`node --test` starts the server on a spare port with temporary data. There is nothing to install.
+| File | What it is |
+| --- | --- |
+| `index.html` | the whole app, in plain HTML, CSS and JavaScript |
+| `login.html` | the sign-in page |
+| `server.js` | the local server, password and file storage |
+| `demo.js` | the made-up entries for demo mode |
+| `designs/` | the mockups the look was chosen from |
+
+- `node --test` starts the server on a spare port with temporary data and checks it.
+- `node scripts/screenshots.js` retakes the pictures above from demo mode, using Chrome or Edge.
+- `index.html` can also run as a claude.ai artifact, where it saves to the signed-in person's private space.
 
 ## Saved documents
 
