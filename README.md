@@ -2,6 +2,8 @@
 
 A private daily dashboard that runs on your own computer: checklist, mood, sleep, water, training, goals, budget, journal and trends.
 
+**[Try the demo in your browser](https://chrisbartie31.github.io/hushday/)**, with made-up entries and nothing to install.
+
 ![The Today page with a checklist, progress ring, budget and goals](docs/today.png)
 
 - **Yours only.** Entries stay on your computer, encrypted with your password. No account, no tracking, no cloud, no internet connection.
@@ -16,7 +18,7 @@ You need [Node.js](https://nodejs.org) 22 or newer. Download this repository, th
 - **Mac or Linux:** run `sh start.sh`
 - **Anywhere:** run `node server.js` and open http://localhost:2027
 
-Choose **Try it with sample data** to look around first. The demo is filled with made-up entries and never saves anything or touches your own.
+Choose **Try it with sample data** to look around first. This demo is filled with made-up entries and never saves anything or touches your own.
 
 **Start with Windows:** double-click `start-with-windows.cmd` once, and the dashboard is ready whenever you sign in. Run it again to turn that off, and also before you move the folder.
 
@@ -74,6 +76,7 @@ Ideas, bug reports and changes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.m
 
 - `node --test` starts the server on a spare port with temporary data and checks it.
 - `node scripts/screenshots.js` retakes the pictures above from demo mode, using Chrome or Edge.
+- `node scripts/build-demo.js` builds the online demo into `site`. GitHub publishes it on every change to `main`.
 - `index.html` can also run as a claude.ai artifact, where it saves to the signed-in person's private space.
 
 ## Saved documents
