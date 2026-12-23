@@ -72,6 +72,7 @@ textarea{line-height:1.5;resize:vertical;padding:14px 16px}::placeholder{color:#
 .wall{display:grid;gap:3px}.wall>div{display:grid;grid-template-columns:34px repeat(31,minmax(0,1fr));gap:3px;align-items:center;font-size:13px;line-height:1}.wall i{height:18px;border-radius:3px;background:#1f1f1f;cursor:pointer}.wall i.t{box-shadow:0 0 0 2px var(--red)}
 .chart{position:relative;height:170px}.chart svg{width:100%;height:170px;overflow:visible}.tip{position:absolute;top:0;pointer-events:none;background:#2b2b2b;border:1px solid #4a4a4a;border-radius:8px;padding:5px 9px;font-size:14px;white-space:nowrap}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 12px 8px 0;border-top:1px solid var(--line);white-space:nowrap}th{font-weight:500;color:var(--dim)}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:26px 40px;margin-top:18px}.links h3{margin:0 0 12px;font-size:17px;line-height:1.3;font-weight:500;overflow-wrap:anywhere}.links p{margin-top:8px}.cmp{display:grid;grid-template-columns:132px minmax(0,1fr) 64px;gap:12px;align-items:center;min-height:28px;font-size:15px}.cmp span:last-child{text-align:right}.cmp.lo{color:var(--soft)}.cmp.lo .track i{background:#77746f}
 .empty{padding:22px 0;color:var(--soft)}
 #note{margin:14px 0 0;padding:12px 16px;border-radius:10px;background:#3d1214;color:#ffd9d6}.baks{display:grid;max-height:300px;overflow:auto;margin:14px 0}.baks label{display:flex;gap:12px;align-items:center;min-height:44px}.baks input{width:20px;height:20px;margin:0;accent-color:#d5d2cf}.baks small{margin-left:auto}
 #note:empty{display:none}#note.demo{background:#242424;color:#f2f2f2}#note a{color:#fff;text-decoration:underline;text-underline-offset:3px}
@@ -105,6 +106,26 @@ aside{display:none}.app{padding:0}.pane{border:0;border-radius:0;padding:calc(12
 <nav class="tabs" id="tabs" aria-label="Pages"></nav>
 <div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
 <dialog id="dlg"></dialog>
+<script id="insights">
+/* Finds links between what you log. rows: one per past day, checks: { id, on, of, least }.
+   on(row) splits the days in two and of(row) is what gets compared; null leaves a day out.
+   Days are only compared with others from the same four weeks, so two things that both
+   drift over the year do not look linked. The bar rises with the number of checks. */
+window.findLinks = (rows, checks) => {
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length, found = [], unclear = [], z = 1.96 + .36 * Math.log(Math.max(1, checks.length));
+  for (const c of checks) {
+    const p = rows.map((r) => ({ b: Math.floor(r.n / 28), x: c.on(r), y: c.of(r) })).filter((q) => q.x !== null && q.y !== null).map((q) => ({ ...q, x: +q.x }));
+    const yes = p.filter((q) => q.x).map((q) => q.y), no = p.filter((q) => !q.x).map((q) => q.y);
+    if (yes.length < 8 || no.length < 8) continue;
+    const blocks = Object.values(p.reduce((o, q) => { (o[q.b] ??= []).push(q); return o; }, {})); let xx = 0, xy = 0, yy = 0;
+    for (const g of blocks) { const mx = mean(g.map((q) => q.x)), my = mean(g.map((q) => q.y)); for (const q of g) { xx += (q.x - mx) ** 2; xy += (q.x - mx) * (q.y - my); yy += (q.y - my) ** 2; } }
+    const df = p.length - blocks.length - 1, a = mean(yes), b = mean(no); if (df < 12 || xx < 1e-9) continue;
+    const slope = xy / xx, se = Math.sqrt(Math.max(0, yy - slope * xy) / df / xx), t = slope ? Math.abs(slope) / (se || 1e-9) : 0;
+    if (t >= z + (z ** 3 + z) / (4 * df) && Math.abs(a - b) >= c.least && Math.sign(a - b) === Math.sign(slope)) found.push({ id: c.id, yes: a, no: b, days: p.length, up: a > b, t }); else unclear.push(c.id);
+  }
+  return { found: found.sort((a, b) => b.t - a.t), unclear };
+};
+</script>
 <script>
 {
 /* ---------- helpers ---------- */
@@ -281,6 +302,34 @@ function live() {
 const journalBox = () => `<label for="f-day-journal" style="font-size:19px;font-weight:600">${PROMPT[(day(cur).getDate() + day(cur).getMonth()) % PROMPT.length]}</label><textarea id="f-day-journal" data-doc="day" data-p="journal" rows="5" maxlength="60000" style="margin-top:14px" placeholder="Write as much or as little as you like">${esc(Dy(cur).journal)}</textarea>`;
 const trainBox = () => `<div class="grid">${field('day', 'train.type', 'What did you do?', { ph: S().plan?.[dow(cur)] || 'Easy run' })}<div class="grid g2">${field('day', 'train.min', 'Minutes', { num: 1, max: 1440 })}${field('day', 'train.effort', 'Effort, 1 to 10', { num: 1, max: 10 })}</div></div>`;
 
+/* ---------- insights ---------- */
+function halves(v) { // the cut that splits these numbers most evenly
+  const a = v.filter((n) => n !== null), cuts = [...new Set(a)].sort((x, y) => x - y).slice(1), off = (c) => Math.abs(a.filter((n) => n >= c).length - a.length / 2);
+  return cuts.length ? cuts.reduce((x, y) => off(y) < off(x) ? y : x) : null;
+}
+let linkKey = '', linkHtml = '';
+function insights() {
+  const key = stable([D, now()]); if (key === linkKey) return linkHtml; linkKey = key;
+  const t = now(), num = (v) => typeof v === 'number' ? v : null, days = logged().filter((s) => s < t && s >= add(t, -365)); // today is not finished yet
+  const rows = days.map((s) => { const d = Dy(s), c = score(s), set = due(s); return { n: Math.round(day(s) / 864e5), mood: num(d.mood), sleep: num(d.sleep), next: num(Dy(add(s, 1)).sleep), water: num(d.water), train: d.train?.min > 0, wrote: !!d.journal?.trim(), end: dow(s) > 4, done: c.of ? c.p * 100 : null, h: Object.fromEntries(set.map((h) => [h.id, isDone(h, s)])) }; });
+  const zs = halves(rows.map((r) => r.sleep)), zw = halves(rows.map((r) => r.water)), M = (r) => r.mood, hi = (v) => v ? 'higher' : 'lower', C = [];
+  const add2 = (id, label, on, of, least, say, a, b, show, max) => C.push({ id, label, on, of, least, say, a, b, show, max });
+  const mood = (id, label, on, when, a, b) => add2(id, label, on, M, .2, (u) => `Your mood is ${hi(u)} ${when}`, a, b, (v) => r1(v) + ' of 5', 5);
+  mood('train', 'training', (r) => r.train, 'on days you train', 'Days you trained', 'Other days');
+  if (zs !== null) mood('sleep', 'sleep', (r) => r.sleep === null ? null : r.sleep >= zs, `when you sleep ${zs} hours or more`, `${zs} hours or more`, 'Less sleep');
+  if (zw !== null) mood('water', 'water', (r) => r.water === null ? null : r.water >= zw, `on days you drink ${zw} or more glasses of water`, `${zw} glasses or more`, 'Less water');
+  mood('wrote', 'journaling', (r) => r.wrote, 'on days you write in your journal', 'Days you wrote', 'Other days');
+  mood('end', 'weekends', (r) => r.end, 'at weekends', 'Weekends', 'Weekdays');
+  for (const h of sorted(S().habits)) if (!h.end && !h.auto) mood('h_' + h.id, `“${h.t}”`, (r) => r.h[h.id] ?? null, `on days you tick “${h.t}”`, 'Ticked', 'Not ticked');
+  add2('rest', 'training and sleep', (r) => r.train, (r) => r.next, .25, (u) => `You sleep ${u ? 'longer' : 'less'} the night after you train`, 'After training', 'Other nights', (v) => r1(v) + ' h', 10);
+  add2('list', 'weekends and your checklist', (r) => r.end, (r) => r.done, 5, (u) => `You finish ${u ? 'more' : 'less'} of your checklist at weekends`, 'Weekends', 'Weekdays', (v) => Math.round(v) + '%', 100);
+  const { found, unclear } = window.findLinks(rows, C), of = (id) => C.find((c) => c.id === id), moods = rows.filter((r) => r.mood !== null).length;
+  const bar = (l, v, c, dim) => `<div class="cmp${dim ? ' lo' : ''}"><span>${l}</span>${track(v / c.max)}<span>${c.show(v)}</span></div>`;
+  const body = found.length ? `<div class="links">${found.slice(0, 4).map((f) => { const c = of(f.id); return `<div><h3>${esc(c.say(f.up))}</h3>${bar(c.a, f.yes, c)}${bar(c.b, f.no, c, 1)}<p class="dim sm">From ${f.days} days</p></div>`; }).join('')}</div>`
+    : `<p class="empty">${moods < 21 ? `Log your mood on ${21 - moods} more ${21 - moods === 1 ? 'day' : 'days'} and links start to show here, such as how training or sleep goes with your mood.` : 'Nothing stands out clearly yet. More days make real links easier to see.'}</p>`;
+  return linkHtml = `<section class="card" style="margin-top:16px" id="links"><h2>What goes together</h2>${body}${found.length ? '<p class="soft sm" style="margin-top:18px">These happen together in your last year of entries. That does not prove one causes the other.</p>' : ''}${unclear.length ? `<details><summary class="soft sm" style="text-decoration:underline;text-underline-offset:3px">Checked, with no clear link (${unclear.length})</summary><p class="soft sm">${esc([['Mood and: ', unclear.filter((id) => of(id).of === M)], ['Also: ', unclear.filter((id) => of(id).of !== M)]].filter(([, a]) => a.length).map(([l, a]) => l + a.map((id) => of(id).label).join(', ') + '.').join(' '))}</p></details>` : ''}</section>`;
+}
+
 /* ---------- pages ---------- */
 const V = {
   today() {
@@ -335,6 +384,7 @@ ${x.target !== null && x.target !== undefined ? `<div style="margin-top:14px">${
     const ramp = ['#1f1f1f', '#4a4a4a', '#7c7a78', '#b5b1ad', '#f0edea'];
     return `<div class="head"><h1>Trends</h1><p>${L2.length ? `${L2.length} ${L2.length === 1 ? 'day' : 'days'} logged so far.` : 'Log your first day and your patterns start to show here.'}</p></div><div class="bar">${seg('trange', [[30, '30 days'], [90, '90 days'], [365, 'Year']], tRange)}</div>
 <div class="row">${[[streak(), 'Day streak'], [show(av.done, '%'), 'Checklist finished'], [show(av.mood), 'Average mood, of 5'], [show(av.sleep, ' h'), 'Average sleep']].map(([v, l]) => `<div class="card stat" style="flex-basis:140px"><strong>${v}</strong><span>${l}</span></div>`).join('')}</div>
+${insights()}
 <section class="card" style="margin-top:16px"><div class="top"><h2>${wallY}, day by day</h2><span><button class="ib" id="yp" data-a="year" data-x="-1" aria-label="Previous year">${ico(L, 18)}</button><button class="ib" id="yn" data-a="year" data-x="1" aria-label="Next year">${ico(R, 18)}</button></span></div><div class="wall">${MN.map((m, i) => `<div><span class="dim">${m}</span>${Array.from({ length: new Date(wallY, i + 1, 0).getDate() }, (_, j) => { const s = wallY + '-' + p2(i + 1) + '-' + p2(j + 1), c = D['day_' + s] ? score(s) : null; return `<i data-a="open" data-x="${s}" class="${s === t ? 't' : ''}" title="${short(s)}${c ? `: ${c.n} of ${c.of}` : ''}" style="background:${ramp[c ? Math.ceil(c.p * 4) : 0]}"></i>`; }).join('')}</div>`).join('')}</div><p class="soft sm" style="margin-top:12px">Brighter means more done. Tap a day to open it.</p></section>
 <div class="grid auto">${Object.keys(CH).filter((k) => k !== 'weight' || CH.weight.pts.length).map((k) => `<section class="card"><h2 style="margin-bottom:14px">${CH[k].n}</h2>${CH[k].pts.length > 1 ? `<div class="chart" data-c="${k}"></div>` : '<p class="empty">Shows up after two days with an entry.</p>'}</section>`).join('')}
 <section class="card"><h2 style="margin-bottom:14px">How often you do each habit</h2><div class="grid">${hs.map(({ h, n, of }) => `<div><div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px"><span>${esc(h.t)}</span><span class="dim">${n} of ${of}</span></div>${track(of ? n / of : 0)}</div>`).join('')}</div></section></div>

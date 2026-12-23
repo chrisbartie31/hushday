@@ -28,6 +28,8 @@ Choose **Try it with sample data** to look around first. This demo is filled wit
 
 ![The Trends page with a grid of the year](docs/trends.png)
 
+It also shows **what goes together**, such as whether your mood is higher on days you train or sleep longer. It compares days within the same few weeks, stays quiet until a link is clear, and works it all out on your computer.
+
 **Budget** tracks spending against monthly limits and tells you roughly what is left per day.
 
 ![The Budget page with categories and limits](docs/budget.png)
