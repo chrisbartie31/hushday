@@ -1,5 +1,5 @@
 // Runs the dashboard on this computer only, behind a password, and saves everything encrypted to data/dashboard.json.
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFile } = require('child_process');
 const PORT = +process.env.PORT || 2027, DIR = process.env.DASHBOARD_DATA || path.join(__dirname, 'data'), FILE = path.join(DIR, 'dashboard.json');
 const HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
 // The browser itself refuses anything the pages might try to load from, or send to, another address.
@@ -42,8 +42,9 @@ function tidy() { // lock anything still readable from before encryption
   for (const f of backups()) { let v; try { v = readJson(f); } catch (e) { console.error(`${f} is damaged and was left as it is. It may be readable without a password.`); continue; } if (!isVault(v)) replace(f, JSON.stringify({ ...vault, data: box(key, Buffer.from(JSON.stringify(v))) })); }
   fs.rmSync(AUTH, { force: true }); old = null;
 }
+const p2 = (n) => String(n).padStart(2, '0'), today = (d = new Date()) => [d.getFullYear(), p2(d.getMonth() + 1), p2(d.getDate())].join('-');
 function save(next, keys = {}) {
-  const d = new Date(), stamp = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'), bak = path.join(BACKUPS, stamp + '.json');
+  const bak = path.join(BACKUPS, today() + '.json');
   if (fs.existsSync(FILE) && !fs.existsSync(bak)) { // first save of the day keeps yesterday's state
     fs.copyFileSync(FILE, bak); backups().slice(0, -30).forEach((f) => fs.unlinkSync(f));
   }
@@ -57,6 +58,48 @@ async function encrypt(pw) { // first password, or first sign-in after an older 
   replace(FILE, JSON.stringify(v)); vault = v; stored = null; sessions = {}; unlock(k);
   return recovery;
 }
+
+/* ---------- restoring a backup ---------- */
+const BEFORE = path.join(BACKUPS, 'before-restore.json'); // how things were before the last restore, so it can be undone
+const backupFile = (id) => id === 'undo' ? BEFORE : /^\d{4}-\d\d-\d\d$/.test(id) ? path.join(BACKUPS, id + '.json') : null;
+const openBackup = (f) => JSON.parse(unbox(key, readJson(f).data));
+function listBackups() {
+  const row = (id) => { try { const days = Object.keys(openBackup(backupFile(id))).filter((k) => k.startsWith('day_')); return { id, days: days.length }; } catch (e) { return { id, days: null }; } };
+  return [...(fs.existsSync(BEFORE) ? ['undo'] : []), ...backups().reverse().map((f) => path.basename(f, '.json'))].map(row);
+}
+function restore(id) {
+  const f = typeof id === 'string' && backupFile(id); if (!f || !fs.existsSync(f)) return [404, { error: 'That backup is not there any more.' }];
+  let next; try { next = openBackup(f); } catch (e) { return [409, { error: 'That backup is damaged or was locked with a different key. Nothing was changed.' }]; }
+  const current = fs.readFileSync(FILE, 'utf8'); replace(BEFORE, current); save(next); return [200, {}];
+}
+
+/* ---------- evening reminder ----------
+   Kept outside the encrypted file, because it has to work while the entries are locked. */
+const REMINDER = path.join(DIR, 'reminder.json'), QUIET = 3 * 36e5, okTime = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+let reminder = { on: false, time: '20:30', last: '' };
+try { const r = readJson(REMINDER, {}); reminder = { on: r.on === true, time: okTime(r.time) ? r.time : '20:30', last: String(r.last || '') }; } catch (e) { console.error('The reminder settings could not be read, so the reminder is off.'); }
+const clock = () => { const d = new Date(); return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+function setReminder(b) {
+  if (typeof b.on !== 'boolean' || !okTime(b.time)) return false;
+  const r = { on: b.on, time: b.time, last: clock() >= b.time ? today() : '' }; // a time that has already passed starts tomorrow
+  replace(REMINDER, JSON.stringify(r)); reminder = r; return true;
+}
+const TITLE = 'How was today?', TEXT = 'Take a minute to fill in your dashboard.'; // nothing private: it can show on a locked screen
+const notify = () => new Promise((ok, no) => {
+  if (process.env.DASHBOARD_NOTIFY_FILE) return fs.appendFile(process.env.DASHBOARD_NOTIFY_FILE, TITLE + '\n', (e) => e ? no(e) : ok()); // for the tests
+  const toast = `$ErrorActionPreference='Stop'; [void][Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]; [void][Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom,ContentType=WindowsRuntime]; $x=New-Object Windows.Data.Xml.Dom.XmlDocument; $x.LoadXml('<toast activationType="protocol" launch="http://localhost:${PORT}"><visual><binding template="ToastGeneric"><text>${TITLE}</text><text>${TEXT}</text></binding></visual></toast>'); [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show((New-Object Windows.UI.Notifications.ToastNotification $x))`;
+  const [cmd, args] = process.platform === 'win32' ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', toast]] : process.platform === 'darwin' ? ['osascript', ['-e', `display notification "${TEXT}" with title "${TITLE}"`]] : ['notify-send', [TITLE, TEXT]];
+  execFile(cmd, args, { windowsHide: true, timeout: 20000 }, (e, out, err) => e ? no(new Error(err || e.message)) : ok());
+});
+function remind() {
+  if (!reminder.on || reminder.last === today() || clock() < reminder.time) return;
+  try {
+    reminder.last = today(); replace(REMINDER, JSON.stringify(reminder)); // decided once an evening
+    if (fs.existsSync(FILE) && Date.now() - fs.statSync(FILE).mtimeMs < QUIET) return; // already filled something in
+    notify().catch((e) => console.error('The reminder could not be shown:', e.message));
+  } catch (e) { console.error('Reminder problem:', e.message); }
+}
+setTimeout(remind, 1000); setInterval(remind, 30000);
 
 /* ---------- password and sessions ---------- */
 const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
@@ -119,7 +162,10 @@ http.createServer((req, res) => {
   const action = /^\/api\/(setup|login|logout|password|recover|recovery)$/.exec(url)?.[1];
   if (!inside && !action) return send(401, '{}');
   if (req.method === 'GET' && url === '/api/data') return send(200, JSON.stringify(data));
-  if (req.method === 'POST' && (action || url === '/api/data') && /^application\/json/.test(req.headers['content-type'] || '')) {
+  if (req.method === 'GET' && url === '/api/backups') return send(200, JSON.stringify(listBackups()));
+  if (req.method === 'GET' && url === '/api/reminder') return send(200, JSON.stringify({ on: reminder.on, time: reminder.time }));
+  const job = /^\/api\/(restore|reminder|reminder-test)$/.exec(url)?.[1];
+  if (req.method === 'POST' && (action || job || url === '/api/data') && /^application\/json/.test(req.headers['content-type'] || '')) {
     const parts = []; let size = 0;
     req.on('data', (c) => { size += c.length; if (size > 1e6) req.destroy(); else parts.push(c); });
     req.on('end', async () => {
@@ -131,6 +177,13 @@ http.createServer((req, res) => {
         return;
       }
       if (!signedIn(req)) return send(401, '{}'); // signed out while this was arriving
+      if (job) {
+        try {
+          if (job === 'reminder') return send(setReminder(isObj(b) ? b : {}) ? 200 : 400, '{}');
+          if (job === 'reminder-test') { await notify(); return send(200, '{}'); }
+          const [code, body] = restore(b?.id); return send(code, JSON.stringify(body));
+        } catch (e) { console.error('Problem:', e.message); return send(500, JSON.stringify({ error: job === 'reminder-test' ? 'Your computer did not show the notification.' : 'That did not work. Restart the dashboard and try again.' })); }
+      }
       if (!/^[a-z]+(_[\w-]+)?$/i.test(b?.id || '') || !isObj(b.patch)) return send(400, '{}');
       const next = { ...data, [b.id]: merge(data[b.id] || {}, b.patch) };
       try { save(next); send(200, '{}'); } catch (e) { console.error('Save failed:', e.message); send(500, '{}'); }
