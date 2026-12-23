@@ -4,7 +4,7 @@ A private daily dashboard that runs on your own computer: checklist, mood, sleep
 
 ![The Today page with a checklist, progress ring, budget and goals](docs/today.png)
 
-- **Yours only.** Entries stay on your computer, encrypted with your password. No account, no tracking, no cloud.
+- **Yours only.** Entries stay on your computer, encrypted with your password. No account, no tracking, no cloud, no internet connection.
 - **Nothing to install** apart from Node.js. No packages and no build step.
 - **Free and open source** under the MIT license.
 
@@ -41,7 +41,7 @@ It fits small screens too.
 - Entries are saved to `data/dashboard.json`, with a daily copy in `data/backups` for the last 30 days used. Git ignores that folder.
 - The first time, you choose a password. After that the dashboard asks for it, or keeps you signed in for 30 days.
 - Only this computer can reach the dashboard, so it does not open on your phone yet.
-- The page loads its font from Google Fonts. Offline, it uses a system font instead.
+- It works fully offline. The pages load nothing from the internet, and the server tells your browser to block it if they ever try.
 
 ### Encryption
 
@@ -61,6 +61,7 @@ Your password locks the entries themselves, not only the page. The files in `dat
 | `login.html` | the sign-in page |
 | `server.js` | the local server, password, encryption and file storage |
 | `demo.js` | the made-up entries for demo mode |
+| `fonts/` | the Figtree font, under the [SIL Open Font License](fonts/OFL.txt) |
 | `designs/` | the mockups the look was chosen from |
 
 - `node --test` starts the server on a spare port with temporary data and checks it.

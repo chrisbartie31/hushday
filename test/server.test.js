@@ -13,6 +13,15 @@ test('the demo opens without a password and holds no real entries', async () => 
   assert.match((await call('GET', '/demo.js')).text, /sampleData/);
   assert.equal((await call('GET', '/api/data')).code, 401);
 });
+test('pages use nothing from the internet', async () => {
+  for (const url of ['/login', '/demo', '/demo.js', '/fonts/figtree.css']) {
+    const r = await call('GET', url); assert.equal(r.code, 200);
+    assert.doesNotMatch(r.text.replaceAll('http://www.w3.org/2000/svg', ''), /https?:\/\//);
+    assert.match(r.headers['content-security-policy'], /default-src 'none'.*connect-src 'self'/);
+  }
+  for (const f of ['latin', 'latin-ext']) assert.equal((await call('GET', `/fonts/figtree-${f}.woff2`)).headers['content-type'], 'font/woff2');
+  assert.equal((await call('GET', '/fonts/../server.js')).code, 401);
+});
 test('setup needs a long enough password and works once', async () => {
   assert.equal((await call('POST', '/api/setup', { password: 'short' })).code, 400);
   const r = await call('POST', '/api/setup', { password: PW, keep: true });
