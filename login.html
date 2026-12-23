@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-first="no">
+<head>
+<meta charset="utf-8">
+<title>Sign in to your dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;padding:12px;display:flex;background:#050505;color:#f2f2f2;font:16px/1.4 Figtree,"Segoe UI",system-ui,sans-serif}
+.pane{flex:1;display:grid;grid-template-columns:1.1fr 1fr;border:1px solid #262626;border-radius:18px;background:linear-gradient(#141414,#0b0b0b);overflow:hidden}
+.art{position:relative;overflow:hidden;border-right:1px solid #262626;background:#080808}
+.art svg{position:absolute;width:125%;left:-38%;top:50%;transform:translateY(-50%)}
+.art strong{position:absolute;left:32px;top:28px;font-size:24px;letter-spacing:-.02em}
+form{align-self:center;justify-self:center;width:min(380px,100% - 40px);display:grid;gap:18px;padding:32px 0}
+h1{margin:0;font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.02em}
+p{margin:0;color:#b4b4b4}
+label{display:block;font-size:14px;color:#b4b4b4}
+input[type=password]{display:block;width:100%;height:50px;margin-top:6px;padding:0 14px;border:1px solid #3a3a3a;border-radius:10px;background:#0b0b0b;color:#f2f2f2;font:inherit;font-size:16px}
+input[type=password]:focus{outline:0;border-color:#d5d2cf}
+.keep{display:flex;gap:12px;align-items:center;min-height:44px;font-size:16px;color:#f2f2f2}.keep input{width:22px;height:22px;margin:0;accent-color:#d5d2cf}
+button{height:50px;border:0;border-radius:10px;background:linear-gradient(#f0edea,#b5b1ad);color:#111;font:inherit;font-weight:600;cursor:pointer}button:hover{background:#f0edea}button:disabled{opacity:.6}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.err{color:#ff9a94}.err:empty{display:none}
+details{color:#b4b4b4;font-size:15px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}code{color:#f2f2f2}
+[data-first=no] .new,[data-first=yes] .old{display:none}
+@media(max-width:760px){body{padding:0}.pane{border:0;border-radius:0;grid-template-columns:1fr;grid-template-rows:230px 1fr}.art{border:0;border-bottom:1px solid #262626}.art svg{width:460px;left:50%;top:44px;transform:translateX(-50%)}.art strong{left:20px;top:20px}form{align-self:start}}
+</style>
+</head>
+<body>
+<main class="pane">
+<div class="art"><svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="s" x1="1" x2="0" y2="1"><stop stop-color="#f0edea"/><stop offset="1" stop-color="#5f5c58"/></linearGradient><linearGradient id="r" x1="1" x2="0" y2="1"><stop stop-color="#c9353a"/><stop offset="1" stop-color="#4a0e10"/></linearGradient></defs><g fill="none" stroke-width="32" transform="rotate(-70 90 90)"><circle cx="90" cy="90" r="68" pathLength="100" stroke="#1b1b1b" stroke-dasharray="15 200" stroke-dashoffset="-84"/><circle cx="90" cy="90" r="68" pathLength="100" stroke="url(#r)" stroke-dasharray="21 200" stroke-dashoffset="-61.500"/><circle cx="90" cy="90" r="68" pathLength="100" stroke="url(#s)" stroke-dasharray="60 200"/></g></svg><strong>My dashboard</strong></div>
+<form id="f" novalidate>
+<h1 class="old">Welcome back</h1><p class="old">Enter your password to open your dashboard.</p>
+<h1 class="new">Choose a password</h1><p class="new">You will use it to open your dashboard on this computer. It is stored here only, in scrambled form.</p>
+<label for="pw">Password<input id="pw" type="password" maxlength="200" autofocus></label>
+<label for="pw2" class="new">Password again<input id="pw2" type="password" maxlength="200" autocomplete="new-password"></label>
+<label class="keep"><input id="keep" type="checkbox" checked>Keep me signed in for 30 days</label>
+<p class="err" id="err" role="alert"></p>
+<button id="go"><span class="old">Sign in</span><span class="new">Save and open</span></button>
+<details class="old"><summary>Forgot your password?</summary><p>Stop the dashboard, delete <code>auth.json</code> and <code>sessions.json</code> from its <code>data</code> folder, then start it again to choose a new one. Your entries stay.</p></details>
+</form>
+</main>
+<script>
+{
+const $ = (id) => document.getElementById(id), first = document.documentElement.dataset.first === 'yes';
+$('pw').autocomplete = first ? 'new-password' : 'current-password';
+if (first) document.title = 'Choose a password';
+$('f').addEventListener('submit', async (e) => {
+  e.preventDefault(); const err = (t) => { $('err').textContent = t; }, password = $('pw').value; err('');
+  if (!password) return err('Enter your password.');
+  if (first && password.length < 8) return err('Use at least 8 characters.');
+  if (first && password !== $('pw2').value) return err('The two passwords do not match.');
+  $('go').disabled = true;
+  try {
+    const r = await fetch(first ? '/api/setup' : '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password, keep: $('keep').checked }) });
+    if (r.ok) return location.replace('/');
+    err((await r.json()).error || 'That did not work. Try again.'); $('pw').select();
+  } catch (x) { err('The dashboard is not running. Start it and try again.'); }
+  $('go').disabled = false;
+});
+}
+</script>
+</body>
+</html>
