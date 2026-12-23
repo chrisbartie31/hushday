@@ -4,8 +4,15 @@ A private daily dashboard: checklist, mood, sleep, water, training, goals, budge
 
 - `index.html` is the whole app: plain HTML, CSS and JavaScript, with no build step.
 - It runs as a claude.ai artifact and saves through the artifact's `db` and `user` capabilities, in the signed-in person's private space (`data/users/<id>`).
-- Opened straight from disk it still works for a look around, but nothing is saved.
+- It also runs on your own computer, see below. Opened straight from disk, nothing is saved.
 - `designs/` holds the mockups the look was chosen from.
+
+## Run it on your computer
+
+Needs [Node.js](https://nodejs.org). Double-click `start.cmd`, or run `node server.js` and open http://localhost:2027.
+
+- Entries are saved to `data/dashboard.json`, with a daily copy in `data/backups` for the last 30 days used. Git ignores that folder.
+- Only this computer can reach it. Entries are separate from the claude.ai version.
 
 ## Saved documents
 
