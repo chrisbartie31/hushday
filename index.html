@@ -173,7 +173,7 @@ async function flush(id) {
   } catch (e) {
     pend[id] = merge(patch, pend[id] || {});
     const stop = ['quota_exceeded', 'revoked', 'not_granted', 'capability_disabled', 'invalid_argument'].includes(e?.code);
-    failed = stop ? 'Your latest changes could not be saved. Copy anything important, then reload the page.' : 'Not saved yet. Trying again.';
+    failed = e?.out ? 'You are signed out, so this is not saved yet. Sign in again in a new tab and it will save.' : stop ? 'Your latest changes could not be saved. Copy anything important, then reload the page.' : 'Not saved yet. Trying again.' + (window.claude ? '' : ' Check that the dashboard window is still running.');
     delete fly[id]; status();
     if (!stop) { tries[id] = setTimeout(() => flush(id), wait); wait = Math.min(wait * 2, 60000); }
     return;
@@ -195,11 +195,21 @@ function take(snap) {
   if (first) { ready = true; note(''); for (const id in pend) { D[id] = merge(D[id] || {}, pend[id]); flush(id); } }
   if (first || !same) soft();
 }
+/* On this computer, server.js keeps the data in a file. Same shape as the claude.ai store. */
+async function local() {
+  if (window.claude || !location.protocol.startsWith('http')) return null;
+  const read = async () => { const r = await fetch('/api/data'); if (r.status === 401) location.replace('/login'); if (!r.ok) throw r; return r.json(); };
+  const write = (id) => async (patch) => { let r; try { r = await fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, patch }) }); } catch (e) { throw { code: 'unavailable' }; } if (!r.ok) throw { code: r.status === 400 ? 'invalid_argument' : 'unavailable', out: r.status === 401 }; };
+  let first; try { first = await read(); } catch (e) { return null; }
+  const snap = (d) => ({ docs: Object.entries(d).map(([id, v]) => ({ id, data: () => v })), metadata: { fromCache: false } });
+  return { doc: (id) => ({ get: async () => ({ exists: false }), set: write(id), update: write(id) }), onSnapshot(next) { next(snap(first)); document.addEventListener('visibilitychange', async () => { if (!document.hidden && !Object.keys(fly).length) try { const d = await read(); if (!Object.keys(fly).length) next(snap(d)); } catch (e) { /* the next save reports it */ } }); } };
+}
 async function connect() {
+  col = await local(); if (col) return col.onSnapshot(take);
   const slow = setTimeout(() => { if (!ready) note('Still connecting to your saved data. You can edit as soon as it loads.'); }, 10000);
   let db = null, id = null;
   try { db = await window.claude?.use('db'); id = await (await window.claude?.use('user'))?.id(); } catch (e) { /* handled below */ }
-  if (!db || !id) { clearTimeout(slow); demo = ready = true; note('Nothing you enter here is being saved. Open this page signed in to your own claude.ai account.'); return render(); }
+  if (!db || !id) { clearTimeout(slow); demo = ready = true; note('Nothing you enter here is being saved. ' + (window.claude ? 'Open this page signed in to your own claude.ai account.' : 'Start the dashboard with start.cmd instead of opening this file.')); return render(); }
   col = db.collection('data/users/' + id);
   col.onSnapshot((s) => { if (!s.metadata.fromCache) clearTimeout(slow); take(s); }, () => { clearTimeout(slow); ready = false; note('The connection to your saved data was lost. Reload the page to carry on.'); $('#view').inert = true; });
 }
@@ -324,7 +334,7 @@ ${x.target !== null && x.target !== undefined ? `<div style="margin-top:14px">${
     return `<div class="head"><h1>Setup</h1><p>Make the checklist yours. Changes save as you type.</p></div>
 <section class="card" style="margin-top:20px"><h2 style="margin-bottom:12px">Daily checklist</h2>${hs.map((h, i) => `<div class="hab"><input class="in" id="ht-${h.id}" data-doc="settings" data-p="habits.${h.id}.t" maxlength="120" aria-label="Habit" value="${esc(h.t)}"><select class="in" id="hg-${h.id}" data-doc="settings" data-p="habits.${h.id}.g" aria-label="Area">${Object.keys(AREA).map((a) => `<option ${a === h.g ? 'selected' : ''}>${a}</option>`).join('')}</select><div class="days">${DN.map((n, j) => `<button id="hd-${h.id}-${j}" data-a="hday" data-x="${h.id}" data-y="${j}" aria-label="${n}" aria-pressed="${h.days.includes(j)}">${n[0]}</button>`).join('')}</div><span class="mv"><button class="ib" id="hu-${h.id}" data-a="hmove" data-x="${h.id}" data-y="-1" aria-label="Move up" ${i ? '' : 'disabled'}>${ico('M5 15l7-7 7 7', 18)}</button><button class="ib" id="hn-${h.id}" data-a="hmove" data-x="${h.id}" data-y="1" aria-label="Move down" ${i < hs.length - 1 ? '' : 'disabled'}>${ico('M5 9l7 7 7-7', 18)}</button><button class="ib" id="hx-${h.id}" data-a="hdel" data-x="${h.id}" aria-label="Remove ${esc(h.t)}">${ico(X, 18)}</button></span></div>`).join('')}<form data-f="habit" style="display:flex;gap:8px;margin-top:14px"><input class="in" id="newhab" maxlength="120" aria-label="New habit" placeholder="Add a habit"><button class="btn">Add</button></form><p class="dim sm" style="margin-top:12px">The letters are the days a habit is due. Removing a habit keeps your history.</p></section>
 <div class="row"><section class="card" style="flex:1 1 300px"><h2 style="margin-bottom:14px">About you</h2><div class="grid"><label class="f">Your name<input id="sname" data-doc="settings" data-p="name" maxlength="40" value="${esc(s.name)}"></label><div class="grid g2"><label class="f">Currency symbol<input id="scur" data-doc="settings" data-p="cur" maxlength="4" value="${esc(s.cur)}"></label><label class="f">Glasses of water a day<input id="swater" type="number" min="1" max="20" data-doc="settings" data-p="water" value="${esc(s.water)}"></label></div></div></section>
-<section class="card" style="flex:1 1 300px"><h2>Your data</h2><p class="soft" style="margin:8px 0 16px">Entries are stored in your own private space. Copy a backup now and then and paste it into a file you keep.</p><button class="btn" id="bk" data-a="backup">Copy a backup</button><p style="margin-top:16px" class="dim" id="saved"></p></section></div>`;
+<section class="card" style="flex:1 1 300px"><h2>Your data</h2><p class="soft" style="margin:8px 0 16px">${window.claude ? 'Entries are stored in your own private space.' : 'Entries are stored on this computer, in the data folder next to the app.'} Copy a backup now and then and paste it into a file you keep.</p><button class="btn" id="bk" data-a="backup">Copy a backup</button><p style="margin-top:16px" class="dim" id="saved"></p></section>${window.claude || demo ? '' : `<section class="card" style="flex:1 1 300px"><h2>Sign-in</h2><p class="soft" style="margin:8px 0 16px">Changing your password signs out every other browser.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="cp" data-a="pw">Change password</button><button class="btn" id="so" data-a="signout">Sign out</button></div></section>`}</div>`;
   }
 };
 const IDEAS = [{ t: 'Run 500 km', area: 'Training', target: 500, now: 0, unit: 'km' }, { t: 'Read 20 books', area: 'Mind', target: 20, now: 0, unit: 'books' }, { t: 'Save for a trip', area: 'Goals', target: 1000, now: 0, unit: '' }, { t: 'Sleep 8 hours, 100 nights', area: 'Health', target: 100, now: 0, unit: 'nights' }];
@@ -368,6 +378,19 @@ let tt, undo;
 function toast(t, fn) { undo = fn; $('#toast span').textContent = t; $('#toast button').hidden = !fn; $('#toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => { $('#toast').hidden = true; }, 7000); }
 
 /* ---------- dialogs ---------- */
+function pwDlg() {
+  dlg = { type: 'pw', v: {} }; const f = (k, l, a) => `<label class="f">${l}<input id="d-${k}" type="password" autocomplete="${a}" maxlength="200"></label>`;
+  $('#dlg').innerHTML = `<form data-f="dlg" novalidate><h2>Change password</h2>${f('old', 'Current password', 'current-password')}${f('new', 'New password, at least 8 characters', 'new-password')}${f('again', 'New password again', 'new-password')}<p class="err" role="alert"></p><div class="end"><button type="button" class="btn" data-a="close">Cancel</button><button class="btn main">Save</button></div></form>`;
+  $('#dlg').showModal();
+}
+async function savePw() {
+  const v = (k) => $('#d-' + k).value, err = (t) => { const e = $('#dlg .err'); if (e) e.textContent = t; };
+  if (v('new') !== v('again')) return err('The new passwords do not match.');
+  try {
+    const r = await fetch('/api/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: v('old'), next: v('new'), keep: true }) });
+    if (!r.ok) return err((await r.json()).error); closeDlg(); toast('Password changed');
+  } catch (e) { err('The dashboard is not running. Start it and try again.'); }
+}
 function openDlg(d) {
   dlg = d; const v = d.v, i = (k, l, o = {}) => `<label class="f">${l}<input id="d-${k}" data-d="${k}" type="${o.type || 'text'}" ${o.type === 'number' ? `step="any" inputmode="decimal" ${o.neg ? '' : 'min="0"'}` : 'maxlength="120"'} placeholder="${esc(o.ph || '')}" value="${esc(v[k])}"></label>`;
   const pick = (k, l, a) => `<label class="f">${l}<select id="d-${k}" data-d="${k}">${a.map(([x, t]) => `<option value="${esc(x)}" ${x === v[k] ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
@@ -379,6 +402,7 @@ function openDlg(d) {
 }
 const num = (v) => v === '' || v === null || v === undefined || isNaN(+v) ? null : +v;
 function saveDlg() {
+  if (dlg.type === 'pw') return savePw();
   const { type, id, v } = dlg, err = (t) => { $('#dlg .err').textContent = t; };
   if (type === 'exp') {
     const a = Math.round(num(v.a) * 100) / 100; if (!(a > 0)) return err('Enter an amount above zero.'); if (!/^\d{4}-\d\d-\d\d$/.test(v.d)) return err('Pick a date.'); if (!v.c) return err('Add a category on the Budget page first.');
@@ -415,7 +439,12 @@ const A = {
   hday(x, y) { const d = S().habits[x].days, n = d.includes(+y) ? d.filter((i) => i !== +y) : [...d, +y].sort(); putS({ habits: { [x]: { days: n } } }); render(); },
   hmove(x, y) { const a = sorted(S().habits).filter((h) => !h.end).map((h) => h.id), i = a.indexOf(x), j = i + +y; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; putS({ habits: Object.fromEntries(a.map((id, o) => [id, { o }])) }); render(); },
   hdel(x) { putS({ habits: { [x]: { end: now() } } }); render(); toast('Habit removed', () => putS({ habits: { [x]: { end: null } } })); },
-  close: closeDlg,
+  close: closeDlg, pw: pwDlg,
+  async signout() {
+    flushAll(); for (let i = 0; i < 30 && (Object.keys(pend).length || Object.keys(fly).length); i++) await new Promise((r) => setTimeout(r, 100));
+    if (Object.keys(pend).length || Object.keys(fly).length) return toast('Some changes are not saved yet, so you are still signed in.');
+    try { await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); location.replace('/login'); } catch (e) { toast('The dashboard is not running.'); }
+  },
   async backup() { try { await navigator.clipboard.writeText(JSON.stringify(D, null, 1)); toast('Backup copied. Paste it into a file you keep.'); } catch (e) { toast('Copying was blocked by the browser.'); } }
 };
 const F = {
@@ -465,7 +494,7 @@ function start(d) {
   side(); connect(); if (d?.dlg) openDlg(d.dlg);
 }
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => { const p = {}; for (const id in { ...fly, ...pend }) p[id] = merge(fly[id] || {}, pend[id] || {}); return { cur, month, range, tRange, dlg, pend: p }; });
+hot?.snapshot?.(() => { const p = {}; for (const id in { ...fly, ...pend }) p[id] = merge(fly[id] || {}, pend[id] || {}); return { cur, month, range, tRange, dlg: dlg?.type === 'pw' ? null : dlg, pend: p }; });
 if (hot?.ready) hot.ready(start); else start(hot?.data);
 }
 </script>
