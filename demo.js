@@ -7,7 +7,7 @@ window.sampleData = ({ now, add, dow }) => {
   for (let i = DAYS; i >= 0; i--) {
     const s = add(today, -i), w = dow(s), t = 1 - i / DAYS, good = .5 + t * .33 + Math.sin(i / 9) * .1, yes = (p = good) => rnd() < p; // slowly getting better
     if (i > 12 && rnd() < .05) continue; // a few days were never logged
-    const train = plan[w] && yes(good + .1), sleep = Math.round((6.3 + t * .8 + rnd() * 1.4) * 2) / 2, done = { veg: yes(), steps: yes(good + .08), bed: sleep >= 7, stretch: yes(good - .15), read: yes(good - .05), step: yes(good - .2) };
+    const train = plan[w] && yes(good + .1), sleep = Math.round((5.8 + t * .8 + rnd() * 2.4) * 2) / 2, done = { veg: yes(), steps: yes(good + .08), bed: sleep >= 7, stretch: yes(good - .15), read: yes(good - .05), step: yes(good - .2) };
     D['day_' + s] = { done, sleep, water: Math.min(8, 3 + Math.floor(rnd() * 4 + t * 3)), mood: Math.max(1, Math.min(5, Math.round(1.7 + t * .6 + (train ? .6 : 0) + (sleep - 6.5) * .5 + rnd() * 1.8))), ...(train ? { train: { type: plan[w], min: Math.round((w === 5 ? 50 : 30) + t * 20 + rnd() * 10), effort: 4 + Math.floor(rnd() * 5) } } : {}), ...(rnd() < .5 ? { journal: pick(notes) } : {}) };
   }
   D['day_' + today] = { done: { veg: true, steps: true, step: true, read: false, stretch: false, bed: false }, sleep: 7.5, water: 5, mood: 4, train: { type: 'Easy run', min: 35, effort: 5 }, journal: notes[0] };
