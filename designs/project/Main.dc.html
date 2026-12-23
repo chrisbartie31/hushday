@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wall planner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#fff}a:hover{color:#ffd3cb}
+button,input,textarea{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="background: #ffffff; color: #11183a; font-family: 'Rethink Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.45; min-height: 1480px">
+<header style="background: #1c3fc4; color: #ffffff; padding: 24px 48px 40px">
+<nav aria-label="Sections" style="display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; font-weight: 600">
+<span style="font-size: 20px; font-weight: 800; margin-right: auto">My 2027</span>
+<a href="#today" style="padding: 10px 0; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 3px">Today</a>
+<a href="#training" style="padding: 10px 0; text-decoration: none">Training</a>
+<a href="#goals" style="padding: 10px 0; text-decoration: none">Goals</a>
+<a href="#budget" style="padding: 10px 0; text-decoration: none">Budget</a>
+<a href="#journal" style="padding: 10px 0; text-decoration: none">Journal</a>
+<a href="#trends" style="padding: 10px 0; text-decoration: none">Trends</a>
+</nav>
+<div style="display: flex; flex-wrap: wrap; gap: 32px 56px; margin-top: 28px; align-items: flex-end">
+<div style="flex: 1 1 300px; min-width: 0">
+<h1 style="margin: 0; font-size: 52px; line-height: 1.02; font-weight: 800; letter-spacing: -0.02em">Tuesday<br>12 January</h1>
+<p style="margin: 20px 0 0; font-size: 20px">5 of 8 done today</p>
+<div style="height: 10px; background: #4362d6; border-radius: 5px; margin-top: 10px; max-width: 320px"><div style="width: 62.5%; height: 10px; background: #ff6a4d; border-radius: 5px"></div></div>
+<div style="display: flex; gap: 10px; margin-top: 24px">
+<button style="min-height: 44px; padding: 0 18px; border: 2px solid #ffffff; background: transparent; border-radius: 8px; font-weight: 600">Yesterday</button>
+<button style="min-height: 44px; padding: 0 18px; border: 2px solid #ffffff; background: transparent; border-radius: 8px; font-weight: 600">Tomorrow</button>
+</div>
+</div>
+<div style="flex: 2 1 560px; min-width: 0">
+<div role="img" aria-label="The year as a grid, one square per day, brighter on days with more done" style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{months}}" as="m" hint-placeholder-count="12">
+<div style="display: grid; grid-template-columns: 36px repeat(31, minmax(0, 1fr)); gap: 4px; align-items: center">
+<span style="font-size: 13px; line-height: 1">{{m.name}}</span>
+<sc-for list="{{m.days}}" as="d" hint-placeholder-count="31"><i style="display: block; height: 18px; border-radius: 3px; background: {{d.bg}}; box-shadow: {{d.ring}}"></i></sc-for>
+</div>
+</sc-for>
+</div>
+<p style="margin: 12px 0 0 40px; font-size: 14px">Each square is a day. The more you finish, the brighter it gets.</p>
+</div>
+</div>
+</header>
+<main style="display: flex; flex-wrap: wrap; align-items: stretch">
+<section style="flex: 3 1 420px; min-width: 0; box-sizing: border-box; padding: 36px 48px">
+<h2 style="margin: 0 0 20px; font-size: 28px; font-weight: 800">Checklist</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 28px 40px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<div>
+<h3 style="margin: 0 0 6px; font-size: 17px; font-weight: 700; color: #1c3fc4">{{g.name}}</h3>
+<sc-for list="{{g.items}}" as="h" hint-placeholder-count="2">
+<label style="display: flex; gap: 14px; align-items: center; min-height: 52px; border-top: 1px solid #d5dbf2; font-size: 17px"><input type="checkbox" checked="{{h.done}}" style="width: 26px; height: 26px; accent-color: #1c3fc4; flex: none; margin: 0">{{h.t}}</label>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<h2 style="margin: 36px 0 14px; font-size: 28px; font-weight: 800">Journal</h2>
+<label for="j" style="font-weight: 600">What gave you energy today?</label>
+<textarea id="j" rows="4" style="display: block; width: 100%; box-sizing: border-box; margin-top: 10px; padding: 16px; border: 2px solid #1c3fc4; border-radius: 8px; background: #ffffff; resize: vertical">Cold run before work. Didn't want to go, felt great after.</textarea>
+</section>
+<aside style="flex: 2 1 320px; min-width: 0; box-sizing: border-box; background: #ffdcd5; padding: 36px 40px; display: flex; flex-direction: column; gap: 28px">
+<div>
+<h2 style="margin: 0 0 14px; font-size: 28px; font-weight: 800">How are you?</h2>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{moods}}" as="m" hint-placeholder-count="5">
+<button style="border: 0; border-radius: 10px; padding: 12px 0 8px; background: {{m.bg}}; color: {{m.ink}}; font-size: 14px; font-weight: 600"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="17" cy="17" r="14.5"></circle><path d="M12 13v1M22 13v1"></path><path d="{{m.d}}"></path></svg><br>{{m.t}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<div>Sleep<br><strong style="font-size: 36px; line-height: 1.1">7.5 h</strong></div>
+<div>Water<br><strong style="font-size: 36px; line-height: 1.1">5 of 8</strong></div>
+</div>
+<div style="border-top: 2px solid #11183a; padding-top: 18px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 800">Training: easy run</h2>
+<p style="margin: 6px 0 0">35 minutes, effort 5 of 10</p>
+</div>
+<div style="border-top: 2px solid #11183a; padding-top: 18px">
+<h2 style="margin: 0 0 12px; font-size: 22px; font-weight: 800">Goals</h2>
+<sc-for list="{{goals}}" as="g" hint-placeholder-count="3">
+<div style="margin-bottom: 14px"><div style="display: flex; justify-content: space-between; gap: 12px"><span>{{g.t}}</span><strong style="flex: none">{{g.v}}</strong></div><div style="height: 8px; border-radius: 4px; background: #ffffff; margin-top: 6px"><div style="height: 8px; border-radius: 4px; background: #c93317; width: {{g.p}}"></div></div></div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px">Sample entries, to show how it looks in use.</p>
+</aside>
+</main>
+<section style="background: #11183a; color: #ffffff; padding: 36px 48px 44px; display: flex; flex-wrap: wrap; gap: 32px 56px">
+<div style="flex: 1 1 280px; min-width: 0">
+<h2 style="margin: 0; font-size: 28px; font-weight: 800">January budget</h2>
+<p style="margin: 14px 0 0; font-size: 52px; line-height: 1; font-weight: 800">$1,058 left</p>
+<p style="margin: 12px 0 0; font-size: 17px">$742 spent of $1,800. That leaves about $53 a day.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; align-items: flex-end">
+<label style="flex: 1 1 90px; min-width: 0; font-size: 14px">Amount<input type="text" inputmode="decimal" value="$12.50" style="display: block; width: 100%; box-sizing: border-box; height: 46px; margin-top: 4px; padding: 0 12px; border: 0; border-radius: 8px; background: #ffffff; color: #11183a; font-size: 16px"></label>
+<label style="flex: 1 1 110px; min-width: 0; font-size: 14px">Category<select style="display: block; width: 100%; box-sizing: border-box; height: 46px; margin-top: 4px; padding: 0 12px; border: 0; border-radius: 8px; background: #ffffff; color: #11183a; font-family: inherit; font-size: 16px"><option>Food</option><option>Transport</option><option>Fitness</option><option>Fun</option><option>Bills</option></select></label>
+<button style="height: 46px; padding: 0 20px; border: 0; border-radius: 8px; background: #ff6a4d; color: #11183a; font-weight: 700">Add</button>
+</div>
+</div>
+<div style="flex: 2 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 16px; justify-content: center">
+<sc-for list="{{budget}}" as="b" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 90px minmax(0, 1fr) 100px; gap: 16px; align-items: center"><span>{{b.t}}</span><div style="height: 18px; border-radius: 4px; background: #303b75"><div style="height: 18px; border-radius: 4px; background: #b9c6f7; width: {{b.p}}"></div></div><span style="text-align: right">{{b.v}}</span></div>
+</sc-for>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1480}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = [31,28,31,30,31,30,31,31,30,31,30,31], v = [3,2,3,1,3,2,0,3,3,2,3,2];
+const c = ['#3a5ad3','#7d95ea','#b9c6f7','#ffffff'];
+const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').map((name, m) => ({ name, days: Array.from({ length: n[m] }, (_, i) => ({ bg: m === 0 && i < 12 ? c[v[i]] : c[0], ring: m === 0 && i === 11 ? '0 0 0 3px #ff6a4d' : 'none' })) }));
+const groups = [
+{ name: 'Health', items: [{ t: 'Fruit or veg with every meal', done: true }, { t: '8,000 steps', done: true }, { t: 'In bed on time', done: false }] },
+{ name: 'Training', items: [{ t: "Today's session", done: true }, { t: 'Stretch for 10 minutes', done: false }] },
+{ name: 'Mind', items: [{ t: 'Read 10 pages', done: false }, { t: 'Write in the journal', done: true }] },
+{ name: 'Goals', items: [{ t: 'One step on a main goal', done: true }] }];
+const moods = [['Rough','M11 24q6-6 12 0'],['Low','M12 23q5-3 10 0'],['Okay','M12 22h10'],['Good','M12 21q5 4 10 0'],['Great','M10 20q7 8 14 0']].map(([t, d], i) => ({ t, d, bg: i === 3 ? '#11183a' : 'transparent', ink: i === 3 ? '#ffffff' : '#11183a' }));
+const goals = [{ t: 'Run 500 km', v: '31 km', p: '6%' }, { t: 'Read 20 books', v: '1 book', p: '5%' }, { t: 'Save for a trip', v: '20%', p: '20%' }];
+const budget = [['Bills',250,800],['Food',214,500],['Fun',140,230],['Transport',78,180],['Fitness',60,90]].map(([t, a, b]) => ({ t, v: '$' + a + ' of $' + b, p: (a / b * 100) + '%' }));
+return { months, groups, moods, goals, budget };
+}
+}
+</script>
+</body>
+</html>

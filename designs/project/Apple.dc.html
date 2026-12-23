@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Apple style desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#1d1d1f}a:hover{color:#0066cc}
+button,input,textarea{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="background: #f5f5f7; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Segoe UI', sans-serif; font-size: 17px; line-height: 1.4; min-height: 1590px; padding: 24px 24px 48px; box-sizing: border-box">
+<div style="max-width: 1160px; margin: 0 auto">
+<nav aria-label="Sections" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 0 auto; padding: 5px; border-radius: 28px; background: #ffffff; font-size: 15px; font-weight: 500">
+<a href="#today" style="padding: 11px 16px; border-radius: 22px; text-decoration: none; background: #1d1d1f; color: #ffffff">Today</a>
+<a href="#training" style="padding: 11px 16px; border-radius: 22px; text-decoration: none; ">Training</a>
+<a href="#goals" style="padding: 11px 16px; border-radius: 22px; text-decoration: none; ">Goals</a>
+<a href="#budget" style="padding: 11px 16px; border-radius: 22px; text-decoration: none; ">Budget</a>
+<a href="#journal" style="padding: 11px 16px; border-radius: 22px; text-decoration: none; ">Journal</a>
+<a href="#trends" style="padding: 11px 16px; border-radius: 22px; text-decoration: none; ">Trends</a>
+</nav>
+<header style="padding: 40px 4px 28px; display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: flex-end; justify-content: space-between">
+<h1 style="margin: 0; font-size: 52px; line-height: 1.05; font-weight: 700; letter-spacing: -0.035em">Tuesday, 12 January</h1>
+<p style="margin: 0; font-size: 21px; color: #6e6e73">{{done}} of 8 done today</p>
+</header>
+<main style="display: flex; flex-wrap: wrap; gap: 20px">
+<section style="box-sizing: border-box; min-width: 0; background: #ffffff; border-radius: 28px; padding: 28px; flex: 1 1 400px; display: flex; flex-direction: column; justify-content: center; gap: 28px">
+<div style="display: flex; flex-wrap: wrap; gap: 28px 32px; align-items: center">
+<div style="position: relative; width: 250px; height: 250px; flex: none">
+<svg width="250" height="250" viewBox="0 0 220 220" role="img" aria-label="Progress rings for health, training, mind and goals" style="display: block; transform: rotate(-90deg)">
+<sc-for list="{{rings}}" as="r" hint-placeholder-count="4"><g fill="none" stroke="{{r.c}}" stroke-width="18"><circle cx="110" cy="110" r="{{r.r}}" stroke-opacity="0.16"></circle><circle cx="110" cy="110" r="{{r.r}}" stroke-dasharray="{{r.dash}}" stroke-linecap="{{r.cap}}" stroke-opacity="{{r.op}}"></circle></g></sc-for>
+</svg></div>
+<div style="flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{rings}}" as="r" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 10px"><i style="width: 10px; height: 10px; border-radius: 5px; background: {{r.c}}; flex: none"></i><span style="flex: 1 1 auto">{{r.t}}</span><span style="color: #6e6e73">{{r.v}}</span></div></sc-for>
+</div>
+</div>
+</section>
+<section style="box-sizing: border-box; min-width: 0; background: #ffffff; border-radius: 28px; padding: 28px; flex: 1.3 1 440px">
+<h2 style="margin: 0; font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em">Checklist</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 0 28px; margin-top: 12px">
+<sc-for list="{{habits}}" as="h" hint-placeholder-count="8"><button onClick="{{h.tap}}" aria-pressed="{{h.on}}" style="display: flex; gap: 14px; align-items: center; min-height: 66px; padding: 8px 0; border: 0; border-bottom: 1px solid #e8e8ed; background: transparent; text-align: left; cursor: pointer"><span style="width: 26px; height: 26px; box-sizing: border-box; border: 2px solid {{h.line}}; border-radius: 13px; background: {{h.bg}}; flex: none; display: grid; place-items: center"><sc-if value="{{h.on}}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"></path></svg></sc-if></span><span style="min-width: 0; line-height: 1.25; color: {{h.ink}}">{{h.t}}<br><span style="font-size: 14px; color: #6e6e73">{{h.g}}</span></span></button></sc-for>
+</div>
+</section>
+<section style="box-sizing: border-box; min-width: 0; background: #ffffff; border-radius: 28px; padding: 28px; flex: 1.5 1 350px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em">Mood</h2><span style="color: #6e6e73">{{mood}}</span></div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 24px">
+<sc-for list="{{moods}}" as="m" hint-placeholder-count="5"><button onClick="{{m.tap}}" aria-label="{{m.t}}" style="border: 0; border-radius: 18px; height: 68px; padding: 0; background: {{m.bg}}; color: {{m.ink}}; cursor: pointer"><svg width="36" height="36" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="display: block; margin: 0 auto"><circle cx="17" cy="17" r="14.5"></circle><path d="M12 13v1M22 13v1"></path><path d="{{m.d}}"></path></svg></button></sc-for>
+</div>
+</section>
+<section style="box-sizing: border-box; min-width: 0; background: #ffffff; border-radius: 28px; padding: 28px; flex: 1 1 220px">
+<h2 style="margin: 0; font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em">Water</h2>
+<p style="margin: 12px 0 14px; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em">{{glasses}} <span style="font-size: 19px; font-weight: 500; letter-spacing: 0; color: #6e6e73">of 8 glasses</span></p>
+<div style="display: flex; gap: 5px"><sc-for list="{{water}}" as="w" hint-placeholder-count="8"><button onClick="{{w.tap}}" aria-label="{{w.l}}" style="flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 8px; background: {{w.bg}}; cursor: pointer"></button></sc-for></div>
+</section>
+<section style="box-sizing: border-box; min-width: 0; background: #ffffff; border-radius: 28px; padding: 28px; flex: 1 1 220px">
+<h2 style="margin: 0; font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em">Sleep</h2>
+<p style="margin: 12px 0 14px; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em">7.5 <span style="font-size: 19px; font-weight: 500; letter-spacing: 0; color: #6e6e73">hours</span></p>
+<p style="margin: 0; color: #6e6e73">11:00 pm to 6:30 am</p>
+</section>
+<section style="box-sizing: border-box; min-width: 0; background: #ffffff; border-radius: 28px; padding: 28px; flex: 1.5 1 560px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px"><h2 style="margin: 0; font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em">January budget</h2><button style="min-height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: #0066cc; color: #ffffff; font-size: 15px; font-weight: 600">Add expense</button></div>
+<p style="margin: 6px 0 4px; font-size: 52px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">$1,058 left</p>
+<p style="margin: 0 0 20px; color: #6e6e73">$742 spent of $1,800. About $53 a day.</p>
+<div role="img" aria-label="$742 spent of $1,800" style="display: flex; gap: 2px; height: 20px; border-radius: 10px; overflow: hidden; background: #e5e5ea">
+<sc-for list="{{budget}}" as="b" hint-placeholder-count="5"><i style="width: {{b.w}}; background: {{b.c}}"></i></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 16px; margin-top: 20px">
+<sc-for list="{{budget}}" as="b" hint-placeholder-count="5"><div style="font-size: 15px"><i style="display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: {{b.c}}; margin-right: 7px"></i>{{b.t}}<br><strong style="font-size: 21px; font-weight: 600">{{b.v}}</strong><br><span style="color: #6e6e73">{{b.of}}</span></div></sc-for>
+</div>
+</section>
+<section style="box-sizing: border-box; min-width: 0; background: #ffffff; border-radius: 28px; padding: 28px; flex: 1 1 400px; display: flex; flex-direction: column">
+<h2 style="margin: 0; font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em">Training</h2>
+<p style="margin: 10px 0 2px; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em">Easy run, 35 min</p>
+<p style="margin: 0; color: #6e6e73">Tomorrow: strength</p>
+<div role="img" aria-label="This week: Monday 50 minutes, Tuesday 35 minutes" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: end; margin-top: auto; padding-top: 24px; text-align: center; font-size: 14px; color: #6e6e73"><sc-for list="{{week}}" as="w" hint-placeholder-count="7"><div><div style="height: {{w.h}}; border-radius: 6px; background: {{w.bg}}; margin-bottom: 8px"></div>{{w.d}}</div></sc-for></div>
+</section>
+<section style="box-sizing: border-box; min-width: 0; background: #ffffff; border-radius: 28px; padding: 28px; flex: 1 1 340px">
+<h2 style="margin: 0; font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 18px">Goals</h2>
+<sc-for list="{{goals}}" as="g" hint-placeholder-count="3"><div style="margin-bottom: 16px"><div style="display: flex; justify-content: space-between; gap: 12px"><span>{{g.t}}</span><span style="color: #6e6e73">{{g.v}}</span></div><div style="height: 8px; border-radius: 4px; background: #e5e5ea; margin-top: 7px"><div style="height: 8px; border-radius: 4px; background: #30b0c7; width: {{g.p}}"></div></div></div></sc-for>
+</section>
+<section style="box-sizing: border-box; min-width: 0; background: #ffffff; border-radius: 28px; padding: 28px; flex: 1.4 1 420px; display: flex; flex-direction: column">
+<label for="j" style="margin: 0; font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em">What gave you energy today?</label>
+<textarea id="j" rows="5" style="display: block; flex: 1 1 auto; width: 100%; box-sizing: border-box; margin-top: 16px; padding: 18px; border: 0; border-radius: 18px; background: #f5f5f7; line-height: 1.5; resize: vertical">Cold run before work. Didn't want to go, felt great after.</textarea>
+</section>
+</main>
+<p style="margin: 20px 4px 0; font-size: 14px; color: #6e6e73">Sample entries, to show how it looks in use.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1590}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { mood: 3, water: 5, done: { a: 1, b: 1, d: 1, g: 1, h: 1 } };
+}
+renderVals() {
+const s = this.state;
+const all = [['a','Fruit or veg with every meal','Health'],['b','8,000 steps','Health'],['c','In bed on time','Health'],['d',"Today's session",'Training'],['e','Stretch for 10 minutes','Training'],['f','Read 10 pages','Mind'],['g','Write in the journal','Mind'],['h','One step on a main goal','Goals']];
+const col = { Health: '#ff375f', Training: '#ff9f0a', Mind: '#5e5ce6', Goals: '#30b0c7' };
+const habits = all.map(([id, t, g]) => { const on = !!s.done[id]; return { t, g, on, bg: on ? col[g] : 'transparent', line: on ? col[g] : '#c7c7cc', ink: on ? '#6e6e73' : '#1d1d1f', tap: () => this.setState({ done: { ...s.done, [id]: on ? 0 : 1 } }) }; });
+const rings = Object.keys(col).map((t, i) => { const m = habits.filter((h) => h.g === t), n = m.filter((h) => h.on).length, r = 98 - i * 22, c = 2 * Math.PI * r; return { t, c: col[t], r, v: n + ' of ' + m.length, dash: (c * n / m.length) + ' ' + (c + 40), cap: n ? 'round' : 'butt', op: n ? 1 : 0 }; });
+const done = habits.filter((h) => h.on).length;
+const mouth = ['M11 24q6-6 12 0','M12 23q5-3 10 0','M12 22h10','M12 21q5 4 10 0','M10 20q7 8 14 0'];
+const moods = ['Rough','Low','Okay','Good','Great'].map((t, i) => ({ t, d: mouth[i], bg: i === s.mood ? '#1d1d1f' : '#f5f5f7', ink: i === s.mood ? '#ffffff' : '#1d1d1f', tap: () => this.setState({ mood: i }) }));
+const water = Array.from({ length: 8 }, (_, i) => ({ l: 'Glass ' + (i + 1), bg: i < s.water ? '#0a84ff' : '#e5e5ea', tap: () => this.setState({ water: i + 1 === s.water ? i : i + 1 }) }));
+const bc = ['#1d1d1f','#ff9f0a','#ff375f','#5e5ce6','#30b0c7'];
+const budget = [['Bills',250,800],['Food',214,500],['Fun',140,230],['Transport',78,180],['Fitness',60,90]].map(([t, a, b], i) => ({ t, v: '$' + a, of: 'of $' + b, c: bc[i], p: (a / b * 100) + '%', w: (a / 1800 * 100) + '%' }));
+const week = [['M',50],['T',35],['W',0],['T',0],['F',0],['S',0],['S',0]].map(([d, m]) => ({ d, h: (m ? m * 2.6 : 6) + 'px', bg: m ? '#ff9f0a' : '#e5e5ea' }));
+const goals = [{ t: 'Run 500 km', v: '31 km', p: '6%' }, { t: 'Read 20 books', v: '1 book', p: '5%' }, { t: 'Save for a trip', v: '20%', p: '20%' }];
+return { habits, rings, done, moods, mood: moods[s.mood].t, water, glasses: s.water, budget, week, goals };
+}
+}
+</script>
+</body>
+</html>

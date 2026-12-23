@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Running track</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#ffffff}a:hover{color:#ffe1d6}
+button,input,textarea{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="background: #ffffff; color: #1d1a19; font-family: Barlow, system-ui, sans-serif; font-size: 16px; line-height: 1.4; min-height: 1160px">
+<header style="background: #b83a22; color: #ffffff; padding: 20px 40px 0">
+<div style="display: flex; flex-wrap: wrap; gap: 6px 26px; align-items: center; font-weight: 600">
+<h1 style="margin: 0 auto 0 0; font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 800; font-size: 44px; line-height: 1.05">Tuesday 12 January</h1>
+<a href="#today" style="padding: 10px 0; text-underline-offset: 6px">Today</a>
+<a href="#training" style="padding: 10px 0; text-decoration: none">Training</a>
+<a href="#goals" style="padding: 10px 0; text-decoration: none">Goals</a>
+<a href="#budget" style="padding: 10px 0; text-decoration: none">Budget</a>
+<a href="#journal" style="padding: 10px 0; text-decoration: none">Journal</a>
+<a href="#trends" style="padding: 10px 0; text-decoration: none">Trends</a>
+</div>
+<div style="margin: 20px -40px 0">
+<sc-for list="{{lanes}}" as="l" hint-placeholder-count="5">
+<div style="position: relative; border-top: 3px solid #ffffff; height: 66px; display: flex; align-items: center; padding: 0 40px; gap: 20px">
+<span style="font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 800; font-size: 46px; line-height: 1; width: 34px; flex: none">{{l.n}}</span>
+<span style="font-size: 19px; font-weight: 700; width: 84px; flex: none">{{l.t}}</span>
+<div style="position: relative; flex: 1 1 0; min-width: 0; height: 26px; border-radius: 13px; background: #8f2814"><div style="height: 26px; border-radius: 13px; background: #ffffff; width: {{l.p}}"></div></div>
+<span style="font-size: 17px; font-weight: 600; width: 76px; flex: none; text-align: right">{{l.v}}</span>
+</div>
+</sc-for>
+</div>
+</header>
+<main style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 36px 48px; padding: 36px 40px">
+<section>
+<h2 style="margin: 0 0 10px; font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 700; font-size: 32px; line-height: 1.1">Checklist</h2>
+<sc-for list="{{habits}}" as="h" hint-placeholder-count="8">
+<label style="display: flex; gap: 12px; align-items: center; min-height: 48px; border-top: 1px solid #ddd3cf"><input type="checkbox" checked="{{h.done}}" style="width: 24px; height: 24px; margin: 0; flex: none; accent-color: #b83a22"><span style="flex: 1 1 auto; min-width: 0">{{h.t}}</span><span style="font-size: 14px; color: #6b5f5a">{{h.g}}</span></label>
+</sc-for>
+</section>
+<section>
+<h2 style="margin: 0 0 14px; font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 700; font-size: 32px; line-height: 1.1">Training this week</h2>
+<div role="img" aria-label="Training minutes: Monday 50, Tuesday 35, five days to come" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; height: 150px; border-bottom: 2px solid #1d1a19">
+<sc-for list="{{week}}" as="w" hint-placeholder-count="7"><div style="text-align: center; font-size: 14px">{{w.m}}<div style="height: {{w.h}}; background: #b83a22; border-radius: 4px 4px 0 0; margin-top: 4px"></div></div></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; text-align: center; font-size: 14px; margin-top: 6px"><sc-for list="{{week}}" as="w" hint-placeholder-count="7"><span>{{w.d}}</span></sc-for></div>
+<p style="margin: 14px 0 0">Today: easy run, 35 minutes, effort 5 of 10. Tomorrow: strength.</p>
+<h2 style="margin: 28px 0 10px; font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 700; font-size: 32px; line-height: 1.1">Body</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div>Sleep<br><strong style="font-family: 'Barlow Condensed', Impact, sans-serif; font-size: 38px; line-height: 1.1">7.5 h</strong></div>
+<div>Water<br><strong style="font-family: 'Barlow Condensed', Impact, sans-serif; font-size: 38px; line-height: 1.1">5 of 8</strong></div>
+<div>Mood<br><strong style="font-family: 'Barlow Condensed', Impact, sans-serif; font-size: 38px; line-height: 1.1">Good</strong></div>
+</div>
+</section>
+<section>
+<h2 style="margin: 0 0 12px; font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 700; font-size: 32px; line-height: 1.1">Goals</h2>
+<sc-for list="{{goals}}" as="g" hint-placeholder-count="3">
+<div style="margin-bottom: 16px"><div style="display: flex; justify-content: space-between; gap: 12px"><span>{{g.t}}</span><strong>{{g.v}}</strong></div><div style="height: 10px; border-radius: 5px; background: #f1dcd5; margin-top: 5px"><div style="height: 10px; border-radius: 5px; background: #b83a22; width: {{g.p}}"></div></div></div>
+</sc-for>
+<label for="j" style="display: block; margin: 28px 0 10px; font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 700; font-size: 32px; line-height: 1.1">Journal</label>
+<textarea id="j" rows="6" style="display: block; width: 100%; box-sizing: border-box; padding: 14px; border: 2px solid #1d1a19; border-radius: 6px; background: #ffffff; resize: vertical">Cold run before work. Didn't want to go, felt great after.</textarea>
+</section>
+</main>
+<section style="background: #cfe3f1; padding: 32px 40px 36px; display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: center">
+<div style="flex: 1 1 280px; min-width: 0">
+<h2 style="margin: 0; font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 700; font-size: 32px; line-height: 1.1">January budget</h2>
+<p style="margin: 8px 0 0; font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 800; font-size: 60px; line-height: 1">$1,058 left</p>
+<p style="margin: 8px 0 18px">$742 spent of $1,800, about $53 a day to go.</p>
+<button style="min-height: 46px; padding: 0 22px; border: 0; border-radius: 6px; background: #1d1a19; color: #ffffff; font-weight: 700">Add an expense</button>
+</div>
+<div style="flex: 2 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{budget}}" as="b" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 82px minmax(0, 1fr) 100px; gap: 14px; align-items: center"><span>{{b.t}}</span><div style="height: 18px; border-radius: 9px; background: #ffffff"><div style="height: 18px; border-radius: 9px; background: #1d4e73; width: {{b.p}}"></div></div><span style="text-align: right">{{b.v}}</span></div>
+</sc-for>
+<p style="margin: 4px 0 0; font-size: 14px">Sample entries, to show how it looks in use.</p>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1160}}'>
+class Component extends DCLogic {
+renderVals() {
+const budget = [['Bills',250,800],['Food',214,500],['Fun',140,230],['Transport',78,180],['Fitness',60,90]].map(([t, a, b]) => ({ t, v: '$' + a + ' of $' + b, p: (a / b * 100) + '%' }));
+const lanes = [['Health',2,3],['Training',1,2],['Mind',1,2],['Goals',1,1]].map(([t, a, b], i) => ({ n: i + 1, t, v: a + ' of ' + b, p: (a / b * 100) + '%' }));
+const habits = [['Fruit or veg with every meal','Health',true],['8,000 steps','Health',true],['In bed on time','Health',false],["Today's session",'Training',true],['Stretch for 10 minutes','Training',false],['Read 10 pages','Mind',false],['Write in the journal','Mind',true],['One step on a main goal','Goals',true]].map(([t, g, done]) => ({ t, g, done }));
+const week = [['Mon',50],['Tue',35],['Wed',0],['Thu',0],['Fri',0],['Sat',0],['Sun',0]].map(([d, m]) => ({ d, m: m || '', h: (m * 2.3) + 'px' }));
+const goals = [{ t: 'Run 500 km', v: '31 km', p: '6%' }, { t: 'Read 20 books', v: '1 book', p: '5%' }, { t: 'Save for a trip', v: '20%', p: '20%' }];
+return { budget, lanes, habits, week, goals };
+}
+}
+</script>
+</body>
+</html>
