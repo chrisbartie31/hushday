@@ -205,13 +205,13 @@ async function local() {
   const snap = (d) => ({ docs: Object.entries(d).map(([id, v]) => ({ id, data: () => v })), metadata: { fromCache: false } });
   return { doc: (id) => ({ get: async () => ({ exists: false }), set: write(id), update: write(id) }), onSnapshot(next) { next(snap(first)); document.addEventListener('visibilitychange', async () => { if (!document.hidden && !Object.keys(fly).length) try { const d = await read(); if (!Object.keys(fly).length) next(snap(d)); } catch (e) { /* the next save reports it */ } }); } };
 }
-/* Demo mode: /demo, or ?demo where there is no server. Sample entries, kept in this tab only. */
-const isDemo = !window.claude && (location.pathname === '/demo' || new URLSearchParams(location.search).has('demo'));
+/* Demo mode: /demo, the online demo (data-demo), or ?demo where there is no server. Sample entries, kept in this tab only. */
+const online = document.documentElement.dataset.demo, isDemo = !window.claude && (online || location.pathname === '/demo' || new URLSearchParams(location.search).has('demo'));
 async function startDemo() {
   await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'demo.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
   D = window.sampleData({ now, add, dow }); demo = ready = true;
   note('This is a demo with made-up entries. Try anything: nothing is saved. ');
-  if (location.pathname === '/demo') { const a = document.createElement('a'); a.href = '/login'; a.textContent = 'Leave the demo'; $('#note').append(a); }
+  if (online || location.pathname === '/demo') { const a = document.createElement('a'); a.href = online || '/login'; a.textContent = online ? 'Get Hushday' : 'Leave the demo'; $('#note').append(a); }
   $('#note').classList.add('demo'); render();
 }
 async function connect() {

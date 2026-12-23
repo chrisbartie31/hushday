@@ -427,3 +427,6 @@ FodyWeavers.xsd
 
 # Hushday entries
 /data/
+
+# The built online demo
+/site/
