@@ -2,7 +2,7 @@
 <html lang="en" data-first="no">
 <head>
 <meta charset="utf-8">
-<title>Sign in to your dashboard</title>
+<title>Hushday</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="fonts/figtree.css">
 <style>
@@ -32,7 +32,7 @@ button.try{background:none;font-size:16px}button.link{height:44px;padding:0;back
 </head>
 <body>
 <main class="pane">
-<div class="art"><svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="s" x1="1" x2="0" y2="1"><stop stop-color="#f0edea"/><stop offset="1" stop-color="#5f5c58"/></linearGradient><linearGradient id="r" x1="1" x2="0" y2="1"><stop stop-color="#c9353a"/><stop offset="1" stop-color="#4a0e10"/></linearGradient></defs><g fill="none" stroke-width="32" transform="rotate(-70 90 90)"><circle cx="90" cy="90" r="68" pathLength="100" stroke="#1b1b1b" stroke-dasharray="15 200" stroke-dashoffset="-84"/><circle cx="90" cy="90" r="68" pathLength="100" stroke="url(#r)" stroke-dasharray="21 200" stroke-dashoffset="-61.500"/><circle cx="90" cy="90" r="68" pathLength="100" stroke="url(#s)" stroke-dasharray="60 200"/></g></svg><strong>My dashboard</strong></div>
+<div class="art"><svg viewBox="0 0 180 180" aria-hidden="true"><defs><linearGradient id="s" x1="1" x2="0" y2="1"><stop stop-color="#f0edea"/><stop offset="1" stop-color="#5f5c58"/></linearGradient><linearGradient id="r" x1="1" x2="0" y2="1"><stop stop-color="#c9353a"/><stop offset="1" stop-color="#4a0e10"/></linearGradient></defs><g fill="none" stroke-width="32" transform="rotate(-70 90 90)"><circle cx="90" cy="90" r="68" pathLength="100" stroke="#1b1b1b" stroke-dasharray="15 200" stroke-dashoffset="-84"/><circle cx="90" cy="90" r="68" pathLength="100" stroke="url(#r)" stroke-dasharray="21 200" stroke-dashoffset="-61.500"/><circle cx="90" cy="90" r="68" pathLength="100" stroke="url(#s)" stroke-dasharray="60 200"/></g></svg><strong>Hushday</strong></div>
 <form id="f" novalidate>
 <h1 id="h" tabindex="-1"></h1><p id="t"></p>
 <label for="rk" data-in="recover">Recovery key<input id="rk" type="text" maxlength="100" autocomplete="off" spellcheck="false"></label>
@@ -59,7 +59,7 @@ const TEXT = {
 let mode;
 function show(m) {
   mode = m; const [h, t, go, swap] = TEXT[m];
-  $('h').textContent = document.title = h; $('t').textContent = t; $('go').textContent = go; $('swap').textContent = swap || ''; $('err').textContent = '';
+  $('h').textContent = h; document.title = h + ' · Hushday'; $('t').textContent = t; $('go').textContent = go; $('swap').textContent = swap || ''; $('err').textContent = '';
   document.querySelectorAll('[data-in]').forEach((e) => { e.hidden = !e.dataset.in.split(' ').includes(m); });
   $('pwl').textContent = m === 'recover' ? 'New password' : 'Password'; $('pw').autocomplete = m === 'login' ? 'current-password' : 'new-password'; $('pw').value = $('pw2').value = '';
   (m === 'key' ? $('h') : m === 'recover' ? $('rk') : $('pw')).focus();

@@ -1,4 +1,4 @@
-# Personal dashboard
+# Hushday
 
 A private daily dashboard that runs on your own computer: checklist, mood, sleep, water, training, goals, budget, journal and trends.
 
@@ -59,6 +59,8 @@ Your password locks the entries themselves, not only the page. The files in `dat
 
 ## Working on it
 
+Ideas, bug reports and changes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Found a security problem? Follow [SECURITY.md](SECURITY.md) instead of opening an issue.
+
 | File | What it is |
 | --- | --- |
 | `index.html` | the whole app, in plain HTML, CSS and JavaScript |
@@ -67,6 +69,7 @@ Your password locks the entries themselves, not only the page. The files in `dat
 | `background.js` | starts and stops the server without a window |
 | `demo.js` | the made-up entries for demo mode |
 | `fonts/` | the Figtree font, under the [SIL Open Font License](fonts/OFL.txt) |
+| `test/` | the automated tests |
 | `designs/` | the mockups the look was chosen from |
 
 - `node --test` starts the server on a spare port with temporary data and checks it.
