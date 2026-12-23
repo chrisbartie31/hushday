@@ -73,7 +73,8 @@ textarea{line-height:1.5;resize:vertical;padding:14px 16px}::placeholder{color:#
 .chart{position:relative;height:170px}.chart svg{width:100%;height:170px;overflow:visible}.tip{position:absolute;top:0;pointer-events:none;background:#2b2b2b;border:1px solid #4a4a4a;border-radius:8px;padding:5px 9px;font-size:14px;white-space:nowrap}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 12px 8px 0;border-top:1px solid var(--line);white-space:nowrap}th{font-weight:500;color:var(--dim)}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .empty{padding:22px 0;color:var(--soft)}
-#note{margin:14px 0 0;padding:12px 16px;border-radius:10px;background:#3d1214;color:#ffd9d6}#note:empty{display:none}#note.demo{background:#242424;color:#f2f2f2}#note a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+#note{margin:14px 0 0;padding:12px 16px;border-radius:10px;background:#3d1214;color:#ffd9d6}.baks{display:grid;max-height:300px;overflow:auto;margin:14px 0}.baks label{display:flex;gap:12px;align-items:center;min-height:44px}.baks input{width:20px;height:20px;margin:0;accent-color:#d5d2cf}.baks small{margin-left:auto}
+#note:empty{display:none}#note.demo{background:#242424;color:#f2f2f2}#note a{color:#fff;text-decoration:underline;text-underline-offset:3px}
 #toast{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:24px;display:flex;gap:16px;align-items:center;padding:8px 8px 8px 18px;border-radius:12px;background:#f0edea;color:#111;box-shadow:0 10px 30px #000}#toast[hidden]{display:none}#toast button{min-height:40px;padding:0 14px;border-radius:8px;background:#111;color:#fff}
 #toast button[hidden]{display:none}
 dialog{width:min(460px,calc(100vw - 32px));padding:22px;border:1px solid #3a3a3a;border-radius:16px;background:#161616;color:var(--ink)}dialog::backdrop{background:#000b}
@@ -340,11 +341,12 @@ ${x.target !== null && x.target !== undefined ? `<div style="margin-top:14px">${
 <section class="card" style="margin-top:16px"><details id="tbl"><summary>See the numbers as a table</summary><div class="scroll"><table><thead><tr><th>Day</th><th>Done</th><th>Mood</th><th>Sleep</th><th>Water</th><th>Training</th></tr></thead><tbody>${inn.slice().reverse().map((s) => { const d = Dy(s), c = score(s); return `<tr><td>${short(s)}</td><td>${c.n} of ${c.of}</td><td>${d.mood ? MOOD[d.mood - 1][0] : ''}</td><td>${esc(d.sleep)}</td><td>${esc(d.water)}</td><td>${d.train?.min ? esc(d.train.min) + ' min' : ''}</td></tr>`; }).join('')}</tbody></table></div></details></section>`;
   },
   setup() {
+    const here = !window.claude && !demo; if (here) loadRem();
     const s = S(), hs = sorted(s.habits).filter((h) => !h.end);
     return `<div class="head"><h1>Setup</h1><p>Make the checklist yours. Changes save as you type.</p></div>
 <section class="card" style="margin-top:20px"><h2 style="margin-bottom:12px">Daily checklist</h2>${hs.map((h, i) => `<div class="hab"><input class="in" id="ht-${h.id}" data-doc="settings" data-p="habits.${h.id}.t" maxlength="120" aria-label="Habit" value="${esc(h.t)}"><select class="in" id="hg-${h.id}" data-doc="settings" data-p="habits.${h.id}.g" aria-label="Area">${Object.keys(AREA).map((a) => `<option ${a === h.g ? 'selected' : ''}>${a}</option>`).join('')}</select><div class="days">${DN.map((n, j) => `<button id="hd-${h.id}-${j}" data-a="hday" data-x="${h.id}" data-y="${j}" aria-label="${n}" aria-pressed="${h.days.includes(j)}">${n[0]}</button>`).join('')}</div><span class="mv"><button class="ib" id="hu-${h.id}" data-a="hmove" data-x="${h.id}" data-y="-1" aria-label="Move up" ${i ? '' : 'disabled'}>${ico('M5 15l7-7 7 7', 18)}</button><button class="ib" id="hn-${h.id}" data-a="hmove" data-x="${h.id}" data-y="1" aria-label="Move down" ${i < hs.length - 1 ? '' : 'disabled'}>${ico('M5 9l7 7 7-7', 18)}</button><button class="ib" id="hx-${h.id}" data-a="hdel" data-x="${h.id}" aria-label="Remove ${esc(h.t)}">${ico(X, 18)}</button></span></div>`).join('')}<form data-f="habit" style="display:flex;gap:8px;margin-top:14px"><input class="in" id="newhab" maxlength="120" aria-label="New habit" placeholder="Add a habit"><button class="btn">Add</button></form><p class="dim sm" style="margin-top:12px">The letters are the days a habit is due. Removing a habit keeps your history.</p></section>
 <div class="row"><section class="card" style="flex:1 1 300px"><h2 style="margin-bottom:14px">About you</h2><div class="grid"><label class="f">Your name<input id="sname" data-doc="settings" data-p="name" maxlength="40" value="${esc(s.name)}"></label><div class="grid g2"><label class="f">Currency symbol<input id="scur" data-doc="settings" data-p="cur" maxlength="4" value="${esc(s.cur)}"></label><label class="f">Glasses of water a day<input id="swater" type="number" min="1" max="20" data-doc="settings" data-p="water" value="${esc(s.water)}"></label></div></div></section>
-<section class="card" style="flex:1 1 300px"><h2>Your data</h2><p class="soft" style="margin:8px 0 16px">${isDemo ? 'In the demo, nothing is stored.' : window.claude ? 'Entries are stored in your own private space.' : 'Entries are encrypted on this computer, in the data folder next to the app.'} Copy a backup now and then and paste it into a file you keep.${window.claude || isDemo ? '' : ' That copy is plain text, so keep it somewhere private.'}</p><button class="btn" id="bk" data-a="backup">Copy a backup</button><p style="margin-top:16px" class="dim" id="saved"></p></section>${window.claude || demo ? '' : `<section class="card" style="flex:1 1 300px"><h2>Sign-in</h2><p class="soft" style="margin:8px 0 16px">Changing your password signs out every other browser. A new recovery key replaces the one you saved.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="cp" data-a="pw">Change password</button><button class="btn" id="rk" data-a="rk">New recovery key</button><button class="btn" id="so" data-a="signout">Sign out</button></div></section>`}</div>`;
+<section class="card" style="flex:1 1 300px"><h2>Your data</h2><p class="soft" style="margin:8px 0 16px">${isDemo ? 'In the demo, nothing is stored.' : window.claude ? 'Entries are stored in your own private space.' : 'Entries are encrypted on this computer, in the data folder next to the app.'} Copy a backup now and then and paste it into a file you keep.${window.claude || isDemo ? '' : ' That copy is plain text, so keep it somewhere private.'}</p><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="bk" data-a="backup">Copy a backup</button>${here ? '<button class="btn" id="rs" data-a="restore">Restore a backup</button>' : ''}</div><p style="margin-top:16px" class="dim" id="saved"></p></section>${window.claude ? '' : `<section class="card" style="flex:1 1 300px"><h2>Export to a spreadsheet</h2><p class="soft" style="margin:8px 0 16px">Opens in Excel, Google Sheets and others. The files are not encrypted.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="x1" data-a="csv" data-x="days">Days</button><button class="btn" id="x2" data-a="csv" data-x="spending">Spending</button><button class="btn" id="x3" data-a="csv" data-x="goals">Goals</button></div></section>`}${here ? `<section class="card" style="flex:1 1 300px"><h2>Evening reminder</h2><p class="soft" style="margin:8px 0 16px">A notification on this computer. It stays quiet if you saved something in the 3 hours before.</p>${rem ? `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input id="rem-on" type="checkbox" style="width:22px;height:22px;margin:0;accent-color:#d5d2cf" ${rem.on ? 'checked' : ''}>Remind me at</label><input class="in" id="rem-time" type="time" style="width:130px" aria-label="Reminder time" value="${esc(rem.time)}"><button class="btn" id="rem-test" data-a="remtest">Try it now</button></div>` : '<p class="dim">Loading</p>'}</section>` : ''}${window.claude || demo ? '' : `<section class="card" style="flex:1 1 300px"><h2>Sign-in</h2><p class="soft" style="margin:8px 0 16px">Changing your password signs out every other browser. A new recovery key replaces the one you saved.</p><div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="cp" data-a="pw">Change password</button><button class="btn" id="rk" data-a="rk">New recovery key</button><button class="btn" id="so" data-a="signout">Sign out</button></div></section>`}</div>`;
   }
 };
 const IDEAS = [{ t: 'Run 500 km', area: 'Training', target: 500, now: 0, unit: 'km' }, { t: 'Read 20 books', area: 'Mind', target: 20, now: 0, unit: 'books' }, { t: 'Save for a trip', area: 'Goals', target: 1000, now: 0, unit: '' }, { t: 'Sleep 8 hours, 100 nights', area: 'Health', target: 100, now: 0, unit: 'nights' }];
@@ -387,6 +389,42 @@ function draw(el) {
 let tt, undo;
 function toast(t, fn) { undo = fn; $('#toast span').textContent = t; $('#toast button').hidden = !fn; $('#toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => { $('#toast').hidden = true; }, 7000); }
 
+/* ---------- spreadsheets ---------- */
+const cell = (v) => { if (v === null || v === undefined) return ''; if (typeof v === 'number') return String(v); const t = /^[=+\-@\t\r]/.test(v) ? "'" + v : String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }; // the quote mark stops a spreadsheet running text as a formula
+const csv = (rows) => '\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+const SHEET = {
+  days() { const hs = sorted(S().habits); return [['Date', ...hs.map((h) => h.t), 'Mood (1 to 5)', 'Water', 'Sleep (hours)', 'Weight', 'Training', 'Minutes', 'Effort', 'Training notes', 'Journal'], ...logged().map((s) => { const d = Dy(s), w = d.train || {}; return [s, ...hs.map((h) => isDone(h, s) ? 'yes' : ''), d.mood, d.water, d.sleep, d.weight, w.type, w.min, w.effort, w.notes, d.journal]; })]; },
+  spending() { return [['Date', 'Category', 'Note', 'Amount'], ...Object.keys(D).filter((k) => k.startsWith('b_')).flatMap((k) => tx(k.slice(2))).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).map((t) => [t.d, S().cats[t.c]?.t, t.n, t.a])]; },
+  goals() { return [['Goal', 'Area', 'Start', 'Now', 'Target', 'Unit', 'Finish by', 'Steps done', 'Steps'], ...goals().map((g) => { const st = Object.values(g.steps || {}).filter((x) => !x.x); return [g.t, g.area, g.start, g.now, g.target, g.unit, g.due, st.filter((x) => x.d).length, st.length]; })]; }
+};
+function download(x) {
+  const rows = SHEET[x](); if (rows.length < 2) return toast('There is nothing to export yet.');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv(rows)], { type: 'text/csv' })); a.download = `dashboard-${x}-${now()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); toast('Saved to your downloads. The file is not encrypted.');
+}
+
+/* ---------- on this computer: reminder and restore ---------- */
+const post = async (url, body) => { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error((await r.json()).error || 'That did not work. Reload the page and try again.'); };
+const why = (e) => e instanceof TypeError ? 'The dashboard is not running. Start it and try again.' : e.message;
+let rem = null, remAsked = false;
+async function loadRem() { if (remAsked) return; remAsked = true; try { const r = await fetch('/api/reminder'); if (r.ok) { rem = await r.json(); soft(); } } catch (e) { remAsked = false; } }
+async function saveRem() { const v = { on: $('#rem-on').checked, time: $('#rem-time').value }; if (!v.time) return; try { await post('/api/reminder', v); rem = v; toast(v.on ? `Reminder on, every evening at ${v.time}` : 'Reminder off'); } catch (e) { toast(why(e)); } }
+async function settle() { // wait for changes that are still on their way to the file
+  flushAll(); for (let i = 0; i < 30 && (Object.keys(pend).length || Object.keys(fly).length); i++) await new Promise((r) => setTimeout(r, 100));
+  return !Object.keys(pend).length && !Object.keys(fly).length;
+}
+async function restoreDlg() {
+  let list; try { const r = await fetch('/api/backups'); if (!r.ok) throw new Error('Sign in again first.'); list = await r.json(); } catch (e) { return toast(why(e)); }
+  if (!list.length) return toast('No backups yet. The first one is made when you change something.');
+  dlg = { type: 'rs', v: {} };
+  $('#dlg').innerHTML = `<form data-f="dlg" novalidate><h2>Restore a backup</h2><p class="soft">Everything goes back to how it was then. You can undo it from this same list.</p><div class="baks">${list.map((b, i) => `<label><input type="radio" name="bak" value="${esc(b.id)}" ${b.days === null ? 'disabled' : ''}><span>${b.id === 'undo' ? 'Undo the last restore' : 'Start of ' + short(b.id) + ' ' + b.id.slice(0, 4)}</span><small class="dim">${b.days === null ? 'cannot be opened' : b.days + (b.days === 1 ? ' day' : ' days') + ' logged'}</small></label>`).join('')}</div><p class="err" role="alert"></p><div class="end"><button type="button" class="btn" data-a="close">Cancel</button><button class="btn main">Restore</button></div></form>`;
+  $('#dlg').showModal();
+}
+async function saveRs() {
+  const err = (t) => { const e = $('#dlg .err'); if (e) e.textContent = t; }, id = $('#dlg input:checked')?.value; if (!id) return err('Pick a backup first.');
+  if (!await settle()) return err('Some changes are not saved yet. Wait a moment and try again.');
+  try { await post('/api/restore', { id }); sessionStorage.restored = '1'; location.reload(); } catch (e) { err(why(e)); }
+}
+
 /* ---------- dialogs ---------- */
 function rkDlg() {
   dlg = { type: 'rk', v: {} };
@@ -428,6 +466,7 @@ const num = (v) => v === '' || v === null || v === undefined || isNaN(+v) ? null
 function saveDlg() {
   if (dlg.type === 'pw') return savePw();
   if (dlg.type === 'rk') return saveRk();
+  if (dlg.type === 'rs') return saveRs();
   const { type, id, v } = dlg, err = (t) => { $('#dlg .err').textContent = t; };
   if (type === 'exp') {
     const a = Math.round(num(v.a) * 100) / 100; if (!(a > 0)) return err('Enter an amount above zero.'); if (!/^\d{4}-\d\d-\d\d$/.test(v.d)) return err('Pick a date.'); if (!v.c) return err('Add a category on the Budget page first.');
@@ -464,10 +503,10 @@ const A = {
   hday(x, y) { const d = S().habits[x].days, n = d.includes(+y) ? d.filter((i) => i !== +y) : [...d, +y].sort(); putS({ habits: { [x]: { days: n } } }); render(); },
   hmove(x, y) { const a = sorted(S().habits).filter((h) => !h.end).map((h) => h.id), i = a.indexOf(x), j = i + +y; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; putS({ habits: Object.fromEntries(a.map((id, o) => [id, { o }])) }); render(); },
   hdel(x) { putS({ habits: { [x]: { end: now() } } }); render(); toast('Habit removed', () => putS({ habits: { [x]: { end: null } } })); },
-  close: closeDlg, pw: pwDlg, rk: rkDlg,
+  close: closeDlg, pw: pwDlg, rk: rkDlg, restore: restoreDlg, csv: download,
+  async remtest() { try { await post('/api/reminder-test', {}); toast('Sent. Look for it in the corner of your screen.'); } catch (e) { toast(why(e)); } },
   async signout() {
-    flushAll(); for (let i = 0; i < 30 && (Object.keys(pend).length || Object.keys(fly).length); i++) await new Promise((r) => setTimeout(r, 100));
-    if (Object.keys(pend).length || Object.keys(fly).length) return toast('Some changes are not saved yet, so you are still signed in.');
+    if (!await settle()) return toast('Some changes are not saved yet, so you are still signed in.');
     try { await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); location.replace('/login'); } catch (e) { toast('The dashboard is not running.'); }
   },
   async backup() { try { await navigator.clipboard.writeText(JSON.stringify(D, null, 1)); toast('Backup copied. Paste it into a file you keep.'); } catch (e) { toast('Copying was blocked by the browser.'); } }
@@ -501,7 +540,7 @@ document.addEventListener('input', (e) => {
   if (doc === 'settings') putS(nest(p, v)); else put(doc === 'day' ? 'day_' + cur : doc, nest(p, v));
   if (doc === 'day') { if ($('#live')) $('#live').innerHTML = live(); side(); }
 });
-document.addEventListener('change', (e) => { const t = e.target; if (t.id === 'pick') return t.value ? go(t.value) : render(); if (t.dataset.doc && t.dataset.p !== 'journal') soft(); });
+document.addEventListener('change', (e) => { const t = e.target; if (t.id === 'rem-on' || t.id === 'rem-time') return saveRem(); if (t.id === 'pick') return t.value ? go(t.value) : render(); if (t.dataset.doc && t.dataset.p !== 'journal') soft(); });
 $('#q').addEventListener('focus', find);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#hits').hidden = true; });
 document.addEventListener('pointerdown', () => { pdown = true; }, true);
@@ -516,10 +555,10 @@ setInterval(roll, 60000); document.addEventListener('visibilitychange', () => { 
 
 function start(d) {
   if (d?.cur) { cur = d.cur; month = d.month; range = d.range; tRange = d.tRange; for (const id in d.pend) pend[id] = d.pend[id]; }
-  side(); connect(); if (d?.dlg) openDlg(d.dlg);
+  side(); connect(); if (sessionStorage.restored) { delete sessionStorage.restored; toast('Backup restored'); } if (d?.dlg) openDlg(d.dlg);
 }
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => { const p = {}; for (const id in { ...fly, ...pend }) p[id] = merge(fly[id] || {}, pend[id] || {}); return { cur, month, range, tRange, dlg: ['pw', 'rk'].includes(dlg?.type) ? null : dlg, pend: p }; });
+hot?.snapshot?.(() => { const p = {}; for (const id in { ...fly, ...pend }) p[id] = merge(fly[id] || {}, pend[id] || {}); return { cur, month, range, tRange, dlg: ['pw', 'rk', 'rs'].includes(dlg?.type) ? null : dlg, pend: p }; });
 if (hot?.ready) hot.ready(start); else start(hot?.data);
 }
 </script>

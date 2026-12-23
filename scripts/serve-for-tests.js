@@ -3,8 +3,8 @@ const { spawn } = require('node:child_process'), fs = require('fs'), os = requir
 module.exports = (PORT) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-test-')); let server;
   const t = {
-    dir, cookie: '', file: (...p) => path.join(dir, ...p), read: (...p) => fs.readFileSync(path.join(dir, ...p), 'utf8'),
-    start: () => new Promise((ok, no) => { server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, DASHBOARD_DATA: dir } }); server.stdout.once('data', ok); server.once('exit', () => no(new Error('server stopped'))); }),
+    dir, cookie: '', env: {}, file: (...p) => path.join(dir, ...p), read: (...p) => fs.readFileSync(path.join(dir, ...p), 'utf8'),
+    start: () => new Promise((ok, no) => { server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, DASHBOARD_DATA: dir, ...t.env } }); server.stdout.once('data', ok); server.once('exit', () => no(new Error('server stopped'))); }),
     stop: () => new Promise((ok) => { server.removeAllListeners('exit'); server.once('exit', ok); server.kill(); }),
     end: async () => { await t.stop(); fs.rmSync(dir, { recursive: true, force: true }); },
     call: (method, url, body, headers = {}) => new Promise((ok, no) => {

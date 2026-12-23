@@ -30,6 +30,8 @@ Choose **Try it with sample data** to look around first. The demo is filled with
 
 ![The Budget page with categories and limits](docs/budget.png)
 
+Also in Setup: an **evening reminder** as a desktop notification, and **spreadsheet exports** of your days, spending and goals.
+
 It fits small screens too.
 
 <p>
@@ -50,9 +52,9 @@ It fits small screens too.
 Your password locks the entries themselves, not only the page. The files in `data`, backups included, cannot be read without it.
 
 - **Recovery key:** you get one when you choose your password. If you forget the password, pick **Forgot your password?** and enter the key. Lose both and the entries are gone for good.
-- **Restoring a backup:** stop the dashboard, copy a file from `data/backups` over `data/dashboard.json`, and start it again. A backup opens with the password and recovery key that were in use on that day.
+- **Restoring a backup:** use **Restore a backup** in Setup, which you can also undo. If the main file is damaged, stop the dashboard, copy a file from `data/backups` over `data/dashboard.json`, and start it again. A backup copied this way opens with the password and recovery key that were in use on that day.
 - **How it works:** AES-256-GCM with a random key. That key is locked by your password through scrypt, and separately by the recovery key. It uses only Node's built-in crypto.
-- **What it does not cover:** someone using your computer while you are signed in, or malware on it. Staying signed in keeps a cookie in your browser that can open the entries, so sign out on a shared computer. **Copy a backup** in Setup gives you plain text.
+- **What it does not cover:** someone using your computer while you are signed in, or malware on it. Staying signed in keeps a cookie in your browser that can open the entries, so sign out on a shared computer. **Copy a backup** and the spreadsheet exports in Setup are plain text. The reminder time is stored unencrypted.
 - **Coming from an older version:** your entries and backups are encrypted the next time you sign in. A sync service such as OneDrive may still keep earlier, readable versions of those files.
 
 ## Working on it
