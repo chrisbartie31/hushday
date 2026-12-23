@@ -107,6 +107,7 @@ http.createServer((req, res) => {
   const from = req.headers.origin; // other websites open in the browser must not reach this data
   if (!HOSTS.includes(req.headers.host) || (from && !HOSTS.includes(from.replace('http://', '')))) return send(403, '{}');
   const url = req.url.split('?')[0];
+  if (req.method === 'GET' && url === '/api/alive') return send(200, JSON.stringify({ app: 'personal-dashboard', pid: process.pid })); // lets background.js find it
   const inside = signedIn(req), go = (to) => send(302, '', 'text/plain', { Location: to });
   if (req.method === 'GET' && url === '/login') return inside ? go('/') : send(200, fs.readFileSync(path.join(__dirname, 'login.html'), 'utf8').replace('data-first="no"', `data-first="${vault || old ? 'no' : 'yes'}"`), 'text/html');
   // The demo page carries only made-up entries, so it needs no password. The real ones stay behind /api/data.
@@ -126,7 +127,7 @@ http.createServer((req, res) => {
       if (action) {
         if (busy) return send(429, JSON.stringify({ error: 'One moment, then try again.' })); // one guess at a time
         busy = true;
-        try { const [code, body, cookie] = await account(action, isObj(b) ? b : {}, req); send(code, JSON.stringify(body), undefined, cookie ? { 'Set-Cookie': cookie } : {}); } catch (e) { console.error('Sign-in problem:', e.message); send(500, JSON.stringify({ error: e.damaged ? 'That is right, but the entries file is damaged. Restore a copy from data/backups.' : 'Something went wrong. Check the dashboard window.' })); } finally { busy = false; }
+        try { const [code, body, cookie] = await account(action, isObj(b) ? b : {}, req); send(code, JSON.stringify(body), undefined, cookie ? { 'Set-Cookie': cookie } : {}); } catch (e) { console.error('Sign-in problem:', e.message); send(500, JSON.stringify({ error: e.damaged ? 'That is right, but the entries file is damaged. Restore a copy from data/backups.' : 'Something went wrong. Restart the dashboard and try again.' })); } finally { busy = false; }
         return;
       }
       if (!signedIn(req)) return send(401, '{}'); // signed out while this was arriving
@@ -138,4 +139,4 @@ http.createServer((req, res) => {
   }
   send(404, '{}');
 }).on('error', (e) => { console.error(e.code === 'EADDRINUSE' ? `The dashboard is already running: http://localhost:${PORT}` : e.message); process.exit(1); })
-  .listen(PORT, '127.0.0.1', () => console.log(`Dashboard running: http://localhost:${PORT}\nSaving to ${FILE}\nClose this window to stop it.`));
+  .listen(PORT, '127.0.0.1', () => console.log(`Dashboard running: http://localhost:${PORT}\nSaving to ${FILE}\nTo stop it, press Ctrl+C or run: node background.js stop`));

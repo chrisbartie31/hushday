@@ -173,7 +173,7 @@ async function flush(id) {
   } catch (e) {
     pend[id] = merge(patch, pend[id] || {});
     const stop = ['quota_exceeded', 'revoked', 'not_granted', 'capability_disabled', 'invalid_argument'].includes(e?.code);
-    failed = e?.out ? 'You are signed out, so this is not saved yet. Sign in again in a new tab and it will save.' : stop ? 'Your latest changes could not be saved. Copy anything important, then reload the page.' : 'Not saved yet. Trying again.' + (window.claude ? '' : ' Check that the dashboard window is still running.');
+    failed = e?.out ? 'You are signed out, so this is not saved yet. Sign in again in a new tab and it will save.' : stop ? 'Your latest changes could not be saved. Copy anything important, then reload the page.' : 'Not saved yet. Trying again.' + (window.claude ? '' : ' Check that the dashboard is still running.');
     delete fly[id]; status();
     if (!stop) { tries[id] = setTimeout(() => flush(id), wait); wait = Math.min(wait * 2, 60000); }
     return;
