@@ -12,11 +12,13 @@ A private daily dashboard that runs on your own computer: checklist, mood, sleep
 
 You need [Node.js](https://nodejs.org) 22 or newer. Download this repository, then:
 
-- **Windows:** double-click `start.cmd`
+- **Windows:** double-click `start.cmd`. It runs without a window; `stop.cmd` stops it.
 - **Mac or Linux:** run `sh start.sh`
 - **Anywhere:** run `node server.js` and open http://localhost:2027
 
 Choose **Try it with sample data** to look around first. The demo is filled with made-up entries and never saves anything or touches your own.
+
+**Start with Windows:** double-click `start-with-windows.cmd` once, and the dashboard is ready whenever you sign in. Run it again to turn that off, and also before you move the folder.
 
 ## A closer look
 
@@ -60,6 +62,7 @@ Your password locks the entries themselves, not only the page. The files in `dat
 | `index.html` | the whole app, in plain HTML, CSS and JavaScript |
 | `login.html` | the sign-in page |
 | `server.js` | the local server, password, encryption and file storage |
+| `background.js` | starts and stops the server without a window |
 | `demo.js` | the made-up entries for demo mode |
 | `fonts/` | the Figtree font, under the [SIL Open Font License](fonts/OFL.txt) |
 | `designs/` | the mockups the look was chosen from |
