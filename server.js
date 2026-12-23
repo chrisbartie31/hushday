@@ -2,6 +2,8 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const PORT = +process.env.PORT || 2027, DIR = process.env.DASHBOARD_DATA || path.join(__dirname, 'data'), FILE = path.join(DIR, 'dashboard.json');
 const HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
+// The browser itself refuses anything the pages might try to load from, or send to, another address.
+const POLICY = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const merge = (a, b) => { const o = { ...a }; for (const k of Object.keys(b)) if (k !== '__proto__') o[k] = isObj(b[k]) ? merge(isObj(o[k]) ? o[k] : {}, b[k]) : b[k]; return o; };
 
@@ -101,7 +103,7 @@ async function account(action, b, req) { // returns [status, body, cookie]
 }
 
 http.createServer((req, res) => {
-  const send = (code, body, type = 'application/json', more = {}) => { res.writeHead(code, { ...more, 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(body); };
+  const send = (code, body, type = 'application/json', more = {}) => { res.writeHead(code, { ...more, 'Content-Security-Policy': POLICY, 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Content-Type': type.startsWith('font/') ? type : type + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(body); };
   const from = req.headers.origin; // other websites open in the browser must not reach this data
   if (!HOSTS.includes(req.headers.host) || (from && !HOSTS.includes(from.replace('http://', '')))) return send(403, '{}');
   const url = req.url.split('?')[0];
@@ -110,6 +112,8 @@ http.createServer((req, res) => {
   // The demo page carries only made-up entries, so it needs no password. The real ones stay behind /api/data.
   if (req.method === 'GET' && url === '/demo') return send(200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html');
   if (req.method === 'GET' && url === '/demo.js') return send(200, fs.readFileSync(path.join(__dirname, 'demo.js')), 'text/javascript');
+  const font = /^\/fonts\/(figtree(?:-latin|-latin-ext)?\.(css|woff2))$/.exec(url);
+  if (req.method === 'GET' && font && fs.existsSync(path.join(__dirname, 'fonts', font[1]))) return send(200, fs.readFileSync(path.join(__dirname, 'fonts', font[1])), font[2] === 'css' ? 'text/css' : 'font/woff2');
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) return !inside ? go('/login') : send(200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html');
   const action = /^\/api\/(setup|login|logout|password|recover|recovery)$/.exec(url)?.[1];
   if (!inside && !action) return send(401, '{}');
