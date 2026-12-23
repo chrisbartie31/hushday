@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Morning to night</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Karla:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#3a1f3d}a:hover{color:#8c2f4b}
+button,input,textarea{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="background: #ffd9a8; color: #3a1f3d; font-family: Karla, system-ui, sans-serif; font-size: 17px; line-height: 1.45; min-height: 1840px">
+<header style="position: relative; overflow: hidden; background: linear-gradient(#ffb98a, #ffd9a8); padding: 24px 56px 150px">
+<nav aria-label="Sections" style="position: relative; display: flex; flex-wrap: wrap; gap: 4px 26px; align-items: center; font-weight: 600">
+<a href="#today" style="padding: 10px 0; text-underline-offset: 6px">Today</a>
+<a href="#training" style="padding: 10px 0; text-decoration: none">Training</a>
+<a href="#goals" style="padding: 10px 0; text-decoration: none">Goals</a>
+<a href="#budget" style="padding: 10px 0; text-decoration: none">Budget</a>
+<a href="#journal" style="padding: 10px 0; text-decoration: none">Journal</a>
+<a href="#trends" style="padding: 10px 0; text-decoration: none">Trends</a>
+</nav>
+<svg viewBox="0 0 1280 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style="position: absolute; left: 0; bottom: 0; width: 100%; height: 300px">
+<circle cx="960" cy="170" r="92" fill="#fff3d6"></circle>
+<path d="M0 210C180 150 330 170 520 205S900 150 1280 195V300H0Z" fill="#f59a7d"></path>
+<path d="M0 250C240 205 420 250 660 240S1080 200 1280 240V300H0Z" fill="#de6f6c"></path>
+<path d="M0 284C260 250 520 290 800 272S1140 262 1280 280V300H0Z" fill="#fff3d6"></path>
+</svg>
+<h1 style="position: relative; margin: 36px 0 0; font-family: 'Young Serif', Georgia, serif; font-weight: 400; font-size: 52px; line-height: 1.05">Good morning, Tuesday</h1>
+<p style="position: relative; margin: 12px 0 0; font-size: 20px">12 January. Day 12 of 365, 5 of 8 done.</p>
+</header>
+<section style="background: #fff3d6; padding: 32px 56px 44px; display: flex; flex-wrap: wrap; gap: 32px 56px">
+<div style="flex: 1 1 340px; min-width: 0">
+<h2 style="margin: 0 0 12px; font-family: 'Young Serif', Georgia, serif; font-weight: 400; font-size: 32px">Morning</h2>
+<sc-for list="{{am}}" as="h" hint-placeholder-count="3">
+<label style="display: flex; gap: 14px; align-items: center; min-height: 54px; border-top: 1px solid #ecc99a"><input type="checkbox" checked="{{h.done}}" style="width: 26px; height: 26px; margin: 0; flex: none; accent-color: #b23a4e">{{h.t}}</label>
+</sc-for>
+</div>
+<div style="flex: 1 1 340px; min-width: 0">
+<h3 style="margin: 8px 0 14px; font-size: 20px">How did you sleep?</h3>
+<p style="margin: 0; font-size: 44px; line-height: 1; font-family: 'Young Serif', Georgia, serif">7.5 hours</p>
+<h3 style="margin: 28px 0 10px; font-size: 20px">One thing that would make today good</h3>
+<input type="text" aria-label="One thing that would make today good" value="Finish the application before lunch" style="width: 100%; box-sizing: border-box; height: 50px; padding: 0 16px; border: 2px solid #de6f6c; border-radius: 25px; background: #ffffff">
+</div>
+</section>
+<section style="background: #ffb98a; padding: 40px 56px 44px; display: flex; flex-wrap: wrap; gap: 32px 56px">
+<div style="flex: 1 1 340px; min-width: 0">
+<h2 style="margin: 0 0 12px; font-family: 'Young Serif', Georgia, serif; font-weight: 400; font-size: 32px">Daytime</h2>
+<sc-for list="{{day}}" as="h" hint-placeholder-count="3">
+<label style="display: flex; gap: 14px; align-items: center; min-height: 54px; border-top: 1px solid #e3925f"><input type="checkbox" checked="{{h.done}}" style="width: 26px; height: 26px; margin: 0; flex: none; accent-color: #8c2f4b">{{h.t}}</label>
+</sc-for>
+<h3 style="margin: 24px 0 10px; font-size: 20px">Water, 5 of 8</h3>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<sc-for list="{{water}}" as="w" hint-placeholder-count="8"><button aria-label="{{w.l}}" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent"><svg width="32" height="40" viewBox="0 0 32 40" aria-hidden="true"><path d="M4 3h24l-3 34H7Z" fill="{{w.f}}" stroke="#3a1f3d" stroke-width="2.5" stroke-linejoin="round"></path></svg></button></sc-for>
+</div>
+</div>
+<div style="flex: 1 1 340px; min-width: 0">
+<h3 style="margin: 8px 0 8px; font-size: 20px">Today's training</h3>
+<p style="margin: 0; font-family: 'Young Serif', Georgia, serif; font-size: 36px; line-height: 1.1">Easy run, 35 minutes</p>
+<p style="margin: 8px 0 0">Felt like 5 out of 10. Tomorrow is strength.</p>
+<h3 style="margin: 28px 0 10px; font-size: 20px">Goals this year</h3>
+<sc-for list="{{goals}}" as="g" hint-placeholder-count="3">
+<div style="margin-bottom: 14px"><div style="display: flex; justify-content: space-between; gap: 12px"><span>{{g.t}}</span><strong>{{g.v}}</strong></div><div style="height: 10px; border-radius: 5px; background: #ffd9a8; margin-top: 5px"><div style="height: 10px; border-radius: 5px; background: #8c2f4b; width: {{g.p}}"></div></div></div>
+</sc-for>
+</div>
+</section>
+<section style="background: #8c2f4b; color: #ffffff; padding: 40px 56px 44px; display: flex; flex-wrap: wrap; gap: 32px 56px">
+<div style="flex: 1 1 340px; min-width: 0">
+<h2 style="margin: 0 0 14px; font-family: 'Young Serif', Georgia, serif; font-weight: 400; font-size: 32px">Money today</h2>
+<p style="margin: 0; font-family: 'Young Serif', Georgia, serif; font-size: 52px; line-height: 1">$1,058 left</p>
+<p style="margin: 12px 0 20px">for January, about $53 a day. $742 spent so far.</p>
+<button style="min-height: 48px; padding: 0 24px; border: 0; border-radius: 24px; background: #ffd9a8; color: #3a1f3d; font-weight: 700">Add an expense</button>
+</div>
+<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 14px; justify-content: center">
+<sc-for list="{{budget}}" as="b" hint-placeholder-count="5">
+<div><div style="display: flex; justify-content: space-between; gap: 12px"><span>{{b.t}}</span><span>{{b.v}}</span></div><div style="height: 10px; border-radius: 5px; background: #6b2039; margin-top: 5px"><div style="height: 10px; border-radius: 5px; background: #ffb98a; width: {{b.p}}"></div></div></div>
+</sc-for>
+</div>
+</section>
+<section style="background: #3a1f3d; color: #fff3d6; padding: 40px 56px 56px; display: flex; flex-wrap: wrap; gap: 32px 56px">
+<div style="flex: 1 1 340px; min-width: 0">
+<h2 style="margin: 0 0 12px; font-family: 'Young Serif', Georgia, serif; font-weight: 400; font-size: 32px">Evening</h2>
+<sc-for list="{{pm}}" as="h" hint-placeholder-count="3">
+<label style="display: flex; gap: 14px; align-items: center; min-height: 54px; border-top: 1px solid #6a4a6d"><input type="checkbox" checked="{{h.done}}" style="width: 26px; height: 26px; margin: 0; flex: none; accent-color: #ffb98a">{{h.t}}</label>
+</sc-for>
+<h3 style="margin: 24px 0 10px; font-size: 20px">Mood</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{moods}}" as="m" hint-placeholder-count="5"><button style="min-height: 44px; padding: 0 16px; border: 2px solid #ffb98a; border-radius: 22px; background: {{m.bg}}; color: {{m.ink}}; font-weight: 600">{{m.t}}</button></sc-for>
+</div>
+</div>
+<div style="flex: 1 1 340px; min-width: 0">
+<label for="j" style="display: block; margin: 8px 0 12px; font-size: 20px; font-weight: 700">What do you want to remember about today?</label>
+<textarea id="j" rows="8" style="display: block; width: 100%; box-sizing: border-box; padding: 18px; border: 0; border-radius: 18px; background: #52325a; line-height: 1.55; resize: vertical">Cold run before work. Didn't want to go, felt great after.</textarea>
+<p style="margin: 14px 0 0; font-size: 15px">Sample entries, to show how it looks in use.</p>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1840}}'>
+class Component extends DCLogic {
+renderVals() {
+const budget = [['Bills',250,800],['Food',214,500],['Fun',140,230],['Transport',78,180],['Fitness',60,90]].map(([t, a, b]) => ({ t, v: '$' + a + ' of $' + b, p: (a / b * 100) + '%' }));
+return { budget,
+am: [{ t: 'Healthy breakfast', done: true }, { t: 'Stretch for 10 minutes', done: true }, { t: 'Pick one thing for today', done: true }],
+day: [{ t: "Today's training", done: true }, { t: '8,000 steps', done: false }],
+pm: [{ t: 'Read 10 pages', done: false }, { t: 'Write in the journal', done: true }, { t: 'In bed on time', done: false }],
+water: Array.from({ length: 8 }, (_, i) => ({ l: 'Glass ' + (i + 1), f: i < 5 ? '#fff3d6' : 'none' })),
+moods: ['Rough','Low','Okay','Good','Great'].map((t, i) => ({ t, bg: i === 3 ? '#ffb98a' : 'transparent', ink: i === 3 ? '#3a1f3d' : '#fff3d6' })),
+goals: [{ t: 'Run 500 km', v: '31 km', p: '6%' }, { t: 'Read 20 books', v: '1 book', p: '5%' }, { t: 'Save for a trip', v: '20%', p: '20%' }] };
+}
+}
+</script>
+</body>
+</html>

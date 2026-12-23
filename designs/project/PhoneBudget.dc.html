@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Apple style phone budget</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#1d1d1f}a:hover{color:#0066cc}
+button,input,textarea{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="position: relative; overflow: hidden; width: 390px; height: 844px; box-sizing: border-box; padding: 52px 16px 0; background: #f5f5f7; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Segoe UI', sans-serif; font-size: 17px; line-height: 1.35">
+<p style="margin: 0 4px; font-size: 15px; color: #6e6e73">January, 20 days to go</p>
+<h1 style="margin: 0 4px 14px; font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em">Budget</h1>
+<section style="background: #ffffff; border-radius: 24px; padding: 22px 20px">
+<p style="margin: 0 0 4px; font-size: 44px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">$1,058 left</p>
+<p style="margin: 0 0 18px; font-size: 15px; color: #6e6e73">$742 spent of $1,800. About $53 a day.</p>
+<div role="img" aria-label="$742 spent of $1,800" style="display: flex; gap: 2px; height: 16px; border-radius: 10px; overflow: hidden; background: #e5e5ea">
+<sc-for list="{{budget}}" as="b" hint-placeholder-count="5"><i style="width: {{b.w}}; background: {{b.c}}"></i></sc-for>
+</div>
+</section>
+<section aria-label="Categories" style="background: #ffffff; border-radius: 24px; margin-top: 14px; padding: 6px 20px">
+<sc-for list="{{budget}}" as="b" hint-placeholder-count="5"><div style="padding: 12px 0 14px; border-bottom: 1px solid #f0f0f3"><div style="display: flex; justify-content: space-between; gap: 12px"><span>{{b.t}}</span><span>{{b.v}} <span style="color: #6e6e73">{{b.of}}</span></span></div><div style="height: 8px; border-radius: 4px; background: #e5e5ea; margin-top: 8px"><div style="height: 8px; border-radius: 4px; background: {{b.c}}; width: {{b.p}}"></div></div></div></sc-for>
+</section>
+<button style="display: block; width: 100%; height: 52px; margin-top: 16px; border: 0; border-radius: 26px; background: #0066cc; color: #ffffff; font-weight: 600">Add expense</button>
+<nav aria-label="Sections" style="position: absolute; left: 16px; right: 16px; bottom: 20px; height: 68px; border-radius: 34px; background: #ffffff; box-shadow: 0 6px 24px rgba(0,0,0,0.12); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; text-align: center; font-size: 13px; font-weight: 500"><a href="Phone.dc.html" style="text-decoration: none; color: #6e6e73"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block; margin: 0 auto 2px"><path d="M4 12.5l5 5L20 6.5"></path></svg>Today</a><a href="#training" style="text-decoration: none; color: #6e6e73"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block; margin: 0 auto 2px"><path d="M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10"></path></svg>Training</a><a href="PhoneBudget.dc.html" style="text-decoration: none; color: #0066cc"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block; margin: 0 auto 2px"><path d="M3 7h18v12H3zM3 11h18"></path></svg>Budget</a><a href="#journal" style="text-decoration: none; color: #6e6e73"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block; margin: 0 auto 2px"><path d="M6 3h12v18H6zM10 8h4M10 12h4"></path></svg>Journal</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { mood: 3, water: 5, done: { a: 1, b: 1, d: 1, g: 1, h: 1 } };
+}
+renderVals() {
+const s = this.state;
+const all = [['a','Fruit or veg with every meal','Health'],['b','8,000 steps','Health'],['c','In bed on time','Health'],['d',"Today's session",'Training'],['e','Stretch for 10 minutes','Training'],['f','Read 10 pages','Mind'],['g','Write in the journal','Mind'],['h','One step on a main goal','Goals']];
+const col = { Health: '#ff375f', Training: '#ff9f0a', Mind: '#5e5ce6', Goals: '#30b0c7' };
+const habits = all.map(([id, t, g]) => { const on = !!s.done[id]; return { t, g, on, bg: on ? col[g] : 'transparent', line: on ? col[g] : '#c7c7cc', ink: on ? '#6e6e73' : '#1d1d1f', tap: () => this.setState({ done: { ...s.done, [id]: on ? 0 : 1 } }) }; });
+const rings = Object.keys(col).map((t, i) => { const m = habits.filter((h) => h.g === t), n = m.filter((h) => h.on).length, r = 98 - i * 22, c = 2 * Math.PI * r; return { t, c: col[t], r, v: n + ' of ' + m.length, dash: (c * n / m.length) + ' ' + (c + 40), cap: n ? 'round' : 'butt', op: n ? 1 : 0 }; });
+const done = habits.filter((h) => h.on).length;
+const mouth = ['M11 24q6-6 12 0','M12 23q5-3 10 0','M12 22h10','M12 21q5 4 10 0','M10 20q7 8 14 0'];
+const moods = ['Rough','Low','Okay','Good','Great'].map((t, i) => ({ t, d: mouth[i], bg: i === s.mood ? '#1d1d1f' : '#f5f5f7', ink: i === s.mood ? '#ffffff' : '#1d1d1f', tap: () => this.setState({ mood: i }) }));
+const water = Array.from({ length: 8 }, (_, i) => ({ l: 'Glass ' + (i + 1), bg: i < s.water ? '#0a84ff' : '#e5e5ea', tap: () => this.setState({ water: i + 1 === s.water ? i : i + 1 }) }));
+const bc = ['#1d1d1f','#ff9f0a','#ff375f','#5e5ce6','#30b0c7'];
+const budget = [['Bills',250,800],['Food',214,500],['Fun',140,230],['Transport',78,180],['Fitness',60,90]].map(([t, a, b], i) => ({ t, v: '$' + a, of: 'of $' + b, c: bc[i], p: (a / b * 100) + '%', w: (a / 1800 * 100) + '%' }));
+const week = [['M',50],['T',35],['W',0],['T',0],['F',0],['S',0],['S',0]].map(([d, m]) => ({ d, h: (m ? m * 1.5 : 6) + 'px', bg: m ? '#ff9f0a' : '#e5e5ea' }));
+const goals = [{ t: 'Run 500 km', v: '31 km', p: '6%' }, { t: 'Read 20 books', v: '1 book', p: '5%' }, { t: 'Save for a trip', v: '20%', p: '20%' }];
+return { habits, rings, done, moods, mood: moods[s.mood].t, water, glasses: s.water, budget, week, goals };
+}
+}
+</script>
+</body>
+</html>

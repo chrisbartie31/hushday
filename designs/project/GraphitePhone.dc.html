@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Graphite phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#050505}
+a{color:#b4b4b4}a:hover{color:#ffffff}
+button,input,textarea{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="position: relative; overflow: hidden; width: 390px; height: 844px; box-sizing: border-box; padding: 48px 16px 0; background: linear-gradient(#151515, #080808); color: #f2f2f2; font-family: Figtree, 'Segoe UI', system-ui, sans-serif; font-size: 16px; line-height: 1.35">
+<h1 style="margin: 0; font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em">Welcome back, Chris</h1>
+<p style="margin: 4px 0 14px; color: #b4b4b4">Tuesday 12 January</p>
+<section style="box-sizing: border-box; min-width: 0; background: linear-gradient(#1b1b1b, #121212); border: 1px solid #2a2a2a; border-radius: 14px; padding: 14px 16px; display: flex; gap: 20px; align-items: center"><div style="position: relative; width: 124px; height: 124px; flex: none"><svg width="124" height="124" viewBox="0 0 180 180" role="img" aria-label="Share of today's checklist done" style="display: block; transform: rotate(-90deg)"><defs><linearGradient id="ps" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#f0edea"></stop><stop offset="1" stop-color="#77746f"></stop></linearGradient><linearGradient id="pr" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9353a"></stop><stop offset="1" stop-color="#5a1114"></stop></linearGradient></defs><g fill="none" stroke-width="34"><circle cx="90" cy="90" r="70" pathLength="100" stroke="url(#pr)" stroke-dasharray="{{d2}}" stroke-dashoffset="{{o2}}"></circle><circle cx="90" cy="90" r="70" pathLength="100" stroke="url(#ps)" stroke-dasharray="{{d1}}"></circle></g></svg><strong style="position: absolute; inset: 0; display: grid; place-items: center; font-size: 27px; font-weight: 700">{{pct}}</strong></div><div style="flex: 1 1 0; min-width: 0"><strong style="display: block; font-size: 24px; line-height: 1.2">{{n}} of 8 done</strong><span style="color: #b4b4b4">9 day streak</span><div style="margin-top: 12px; display: flex; gap: 14px; font-size: 14px; color: #b4b4b4"><span><i style="display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: #d5d2cf; margin-right: 6px"></i>Done</span><span><i style="display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: #b02c31; margin-right: 6px"></i>To do</span></div></div></section>
+<section aria-label="Checklist" style="box-sizing: border-box; min-width: 0; background: linear-gradient(#1b1b1b, #121212); border: 1px solid #2a2a2a; border-radius: 14px; margin-top: 12px; padding: 6px 14px"><sc-for list="{{no}}" as="i" hint-placeholder-count="4"><button onClick="{{i.tap}}" aria-pressed="false" style="display: flex; width: 100%; min-height: 44px; gap: 12px; align-items: center; padding: 6px 0; border: 0; background: transparent; text-align: left; cursor: pointer"><span style="width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid #6a6a6a; box-sizing: border-box; flex: none; display: grid; place-items: center"></span><span style="flex: 1 1 auto; min-width: 0; line-height: 1.25; color: #f2f2f2">{{i.t}}</span><span style="font-size: 14px; color: #a3a3a3">{{i.g}}</span></button></sc-for><sc-for list="{{yes}}" as="i" hint-placeholder-count="4"><button onClick="{{i.tap}}" aria-pressed="true" style="display: flex; width: 100%; min-height: 44px; gap: 12px; align-items: center; padding: 6px 0; border: 0; background: transparent; text-align: left; cursor: pointer"><span style="width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(#e9e6e3, #8b8886); flex: none; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; display: block"><path d="M5 12.5l5 5L19 7"></path></svg></span><span style="flex: 1 1 auto; min-width: 0; line-height: 1.25; color: #b4b4b4">{{i.t}}</span><span style="font-size: 14px; color: #a3a3a3">{{i.g}}</span></button></sc-for></section>
+<section style="box-sizing: border-box; min-width: 0; background: linear-gradient(#1b1b1b, #121212); border: 1px solid #2a2a2a; border-radius: 14px; margin-top: 12px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center"><div><span style="color: #b4b4b4">January budget</span><strong style="display: block; font-size: 24px; line-height: 1.2">$1,058 left</strong></div><button style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: linear-gradient(#f0edea, #b5b1ad); color: #111111; font-weight: 600">Add expense</button></section>
+<nav aria-label="Main menu" style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; box-sizing: border-box; padding: 10px 8px 0; background: #0d0d0d; border-top: 1px solid #2a2a2a; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); text-align: center; font-size: 13px"><a href="#today" style="text-decoration: none; color: #ffffff"><span style="display: grid; place-items: center; height: 26px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; display: block"><path d="M4 11l8-7 8 7v9H4ZM10 20v-6h4v6"></path></svg></span>Today</a><a href="#training" style="text-decoration: none; "><span style="display: grid; place-items: center; height: 26px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; display: block"><path d="M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10"></path></svg></span>Training</a><a href="#goals" style="text-decoration: none; "><span style="display: grid; place-items: center; height: 26px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; display: block"><path d="M6 21V4h12l-3 4 3 4H6"></path></svg></span>Goals</a><a href="#budget" style="text-decoration: none; "><span style="display: grid; place-items: center; height: 26px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; display: block"><path d="M3 7h18v12H3ZM3 11h18M16 15h2"></path></svg></span>Budget</a><a href="#journal" style="text-decoration: none; "><span style="display: grid; place-items: center; height: 26px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; display: block"><path d="M6 3h12v18H6ZM10 8h4M10 12h4"></path></svg></span>Journal</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { mood: 3, water: 5, range: 1, done: { a: 1, b: 1, d: 1, g: 1, h: 1 } };
+}
+renderVals() {
+const s = this.state;
+const all = [['a','Fruit or veg with every meal','Health'],['b','8,000 steps','Health'],['c','In bed on time','Health'],['d',"Today's session",'Training'],['e','Stretch for 10 minutes','Training'],['f','Read 10 pages','Mind'],['g','Write in the journal','Mind'],['h','One step on a main goal','Goals']];
+const items = all.map(([id, t, g]) => ({ t, g, on: !!s.done[id], tap: () => this.setState({ done: { ...s.done, [id]: s.done[id] ? 0 : 1 } }) }));
+const yes = items.filter((i) => i.on), no = items.filter((i) => !i.on), n = yes.length, pc = n / 8 * 100;
+const gap = n && n < 8 ? 1.5 : 0;
+const silver = 'linear-gradient(#e9e6e3, #8b8886)', steel = 'linear-gradient(#8a8a8a, #3b3b3b)';
+const week = [['W',6],['T',4],['F',7],['S',5],['S',3],['M',7],['T',n]].map(([d, v], i) => ({ d, h: (v * 8) + 'px', bg: i === 6 ? silver : steel, ink: i === 6 ? '#ffffff' : '#a3a3a3' }));
+const areas = [['Health','#0b4a56','#5fd3e6','M12 20C5 15 3 11 5 7.500c2-3 5.500-2 7 .5 1.500-2.500 5-3.500 7-.5 2 3.500 0 7.500-7 12.500Z'],['Training','#5a4300','#f6c445','M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10'],['Mind','#3d2a63','#c0a5ff','M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4ZM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6Z'],['Goals','#5e1a1c','#ff9a94','M6 21V4h12l-3 4 3 4H6']].map(([t, bg, ink, d]) => { const m = items.filter((i) => i.g === t); return { t, bg, ink, d, v: m.filter((i) => i.on).length + '/' + m.length }; });
+const mouth = ['M11 24q6-6 12 0','M12 23q5-3 10 0','M12 22h10','M12 21q5 4 10 0','M10 20q7 8 14 0'];
+const moods = ['Rough','Low','Okay','Good','Great'].map((t, i) => ({ t, d: mouth[i], bg: i === s.mood ? silver : '#1f1f1f', ink: i === s.mood ? '#111111' : '#b4b4b4', tap: () => this.setState({ mood: i }) }));
+const water = Array.from({ length: 8 }, (_, i) => ({ l: 'Glass ' + (i + 1), bg: i < s.water ? silver : '#262626', tap: () => this.setState({ water: i + 1 === s.water ? i : i + 1 }) }));
+const ranges = ['Today','7 days','30 days','Year'].map((t, i) => ({ t, bg: i === s.range ? 'linear-gradient(#5a5a5a, #383838)' : 'transparent', ink: i === s.range ? '#ffffff' : '#a3a3a3', tap: () => this.setState({ range: i }) }));
+const budget = [['Bills',250,800],['Food',214,500],['Fun',140,230],['Transport',78,180],['Fitness',60,90]].map(([t, a, b]) => ({ t, v: '$' + a, of: 'of $' + b, p: (a / b * 100) + '%' }));
+const goals = [{ t: 'Run 500 km', v: '31 km', p: '6%' }, { t: 'Read 20 books', v: '1 book', p: '5%' }, { t: 'Save for a trip', v: '20%', p: '20%' }];
+return { yes, no, n, left: 8 - n, pct: Math.round(pc) + '%', w: pc + '%', d1: Math.max(pc - gap, 0) + ' 200', d2: Math.max(100 - pc - gap, 0) + ' 200', o2: -pc, week, areas, moods, mood: moods[s.mood].t, water, glasses: s.water, ranges, budget, goals };
+}
+}
+</script>
+</body>
+</html>
