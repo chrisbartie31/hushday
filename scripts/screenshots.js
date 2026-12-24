@@ -24,6 +24,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const { data } = await send('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from(data, 'base64')); console.log('docs/' + name + '.png');
     }
+    await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+    await send('Page.navigate', { url: 'about:blank' }); await send('Page.navigate', { url: `http://localhost:${PORT}/demo#trends` }); await sleep(900);
+    const pic = await send('Runtime.evaluate', { expression: "document.querySelector('#yr').click(); new Promise((r) => setTimeout(() => r(document.querySelector('#ycv').toDataURL('image/png')), 600))", awaitPromise: true });
+    fs.writeFileSync(path.join(OUT, 'year.png'), Buffer.from(pic.result.value.split(',')[1], 'base64')); console.log('docs/year.png');
     ws.close();
   } finally { browser.kill(); server.kill(); await sleep(800); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { console.warn('Temporary files left in ' + tmp); } }
 })().catch((e) => { console.error(e.message); process.exitCode = 1; });

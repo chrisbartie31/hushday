@@ -73,6 +73,7 @@ textarea{line-height:1.5;resize:vertical;padding:14px 16px}::placeholder{color:#
 .chart{position:relative;height:170px}.chart svg{width:100%;height:170px;overflow:visible}.tip{position:absolute;top:0;pointer-events:none;background:#2b2b2b;border:1px solid #4a4a4a;border-radius:8px;padding:5px 9px;font-size:14px;white-space:nowrap}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 12px 8px 0;border-top:1px solid var(--line);white-space:nowrap}th{font-weight:500;color:var(--dim)}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:26px 40px;margin-top:18px}.links h3{margin:0 0 12px;font-size:17px;line-height:1.3;font-weight:500;overflow-wrap:anywhere}.links p{margin-top:8px}.cmp{display:grid;grid-template-columns:132px minmax(0,1fr) 64px;gap:12px;align-items:center;min-height:28px;font-size:15px}.cmp span:last-child{text-align:right}.cmp.lo{color:var(--soft)}.cmp.lo .track i{background:#77746f}
+#ycv{display:block;margin:0 auto;max-width:100%;max-height:52vh;border-radius:10px;border:1px solid var(--line)}.yopt{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 20px}.yopt legend{padding:0}.yopt label{display:flex;gap:10px;align-items:center;min-height:44px}.yopt input{width:20px;height:20px;margin:0;accent-color:#d5d2cf}
 .empty{padding:22px 0;color:var(--soft)}
 #note{margin:14px 0 0;padding:12px 16px;border-radius:10px;background:#3d1214;color:#ffd9d6}.baks{display:grid;max-height:300px;overflow:auto;margin:14px 0}.baks label{display:flex;gap:12px;align-items:center;min-height:44px}.baks input{width:20px;height:20px;margin:0;accent-color:#d5d2cf}.baks small{margin-left:auto}
 #note:empty{display:none}#note.demo{background:#242424;color:#f2f2f2}#note a{color:#fff;text-decoration:underline;text-underline-offset:3px}
@@ -330,6 +331,65 @@ function insights() {
   return linkHtml = `<section class="card" style="margin-top:16px" id="links"><h2>What goes together</h2>${body}${found.length ? '<p class="soft sm" style="margin-top:18px">These happen together in your last year of entries. That does not prove one causes the other.</p>' : ''}${unclear.length ? `<details><summary class="soft sm" style="text-decoration:underline;text-underline-offset:3px">Checked, with no clear link (${unclear.length})</summary><p class="soft sm">${esc([['Mood and: ', unclear.filter((id) => of(id).of === M)], ['Also: ', unclear.filter((id) => of(id).of !== M)]].filter(([, a]) => a.length).map(([l, a]) => l + a.map((id) => of(id).label).join(', ') + '.').join(' '))}</p></details>` : ''}</section>`;
 }
 
+/* ---------- year in review ---------- */
+const RAMP = ['#1f1f1f', '#4a4a4a', '#7c7a78', '#b5b1ad', '#f0edea'];
+const yShow = { mood: true, habits: true, goals: true, name: false };
+function yearSum(y) { // never includes the journal, spending, weight or sleep
+  const t = now(), end = y + '-12-31' < t ? y + '-12-31' : t, inn = logged().filter((s) => s >= y + '-01-01' && s <= end);
+  let best = 0, run = 0; for (const s of between(y + '-01-01', end)) { run = due(s).length && score(s).p >= .5 ? run + 1 : 0; best = Math.max(best, run); }
+  const hs = sorted(S().habits).map((h) => ({ t: h.t, n: inn.filter((s) => due(s).some((x) => x.id === h.id) && isDone(h, s)).length })).filter((h) => h.n).sort((a, b) => b.n - a.n).slice(0, 3);
+  const gs = goals().filter((g) => g.due?.slice(0, 4) === String(y) || y === +t.slice(0, 4)).map((g) => ({ t: g.t, p: gp(g) })).sort((a, b) => b.p - a.p).slice(0, 3);
+  return { y, end, days: inn.length, best, done: avg(inn.map((s) => score(s).p)) || 0, mins: inn.reduce((x, s) => x + (Dy(s).train?.min || 0), 0), mood: avg(inn.map((s) => Dy(s).mood).filter(Boolean)), hs, gs };
+}
+function yearText(q) {
+  const st = [[q.best, q.best === 1 ? 'day in a row' : 'days in a row'], [q.days, q.days === 1 ? 'day logged' : 'days logged'], [Math.round(q.done * 100) + '%', 'of my checklist']];
+  if (q.mins) st.push([q.mins < 60 ? q.mins : Math.round(q.mins / 60), q.mins < 60 ? 'minutes trained' : q.mins < 90 ? 'hour trained' : 'hours trained']);
+  if (yShow.mood && q.mood) st.push([r1(q.mood), 'mood, out of 5']);
+  const name = yShow.name && S().name.trim();
+  return { title: name ? `${name}'s ${q.y}` : `My ${q.y}`, sub: q.end < q.y + '-12-31' ? `So far, up to ${fmt(q.end, { day: 'numeric', month: 'long' })}` : 'One square for every day', st, lists: [yShow.habits && q.hs.length && ['Done most', q.hs.map((h) => [h.t, h.n + (h.n === 1 ? ' day' : ' days'), 0])], yShow.goals && q.gs.length && ['Goals', q.gs.map((g) => [g.t, g.p >= 1 ? 'Done' : Math.round(g.p * 100) + '%', g.p])]].filter(Boolean) };
+}
+let yearTurn = 0, yearBusy = null;
+const yearDraw = () => yearBusy = drawYear(++yearTurn); // only the latest choice may end up in the picture
+async function drawYear(turn) {
+  const cv = $('#ycv'); if (!cv || dlg?.type !== 'yr') return;
+  const q = dlg.q, x = yearText(q), all = JSON.stringify(x);
+  try { await Promise.all([400, 600, 700].map((w) => document.fonts.load(w + ' 40px Figtree', all))); } catch (e) { /* the computer's own font is used */ }
+  if (!cv.isConnected || turn !== yearTurn) return;
+  const W = 1080, P = 80, IN = W - P * 2, H = x.lists.length ? 1350 : 1080, c = cv.getContext('2d'); cv.width = W; cv.height = H;
+  const text = (s, px, py, size, w, col, max, al = 'left') => { c.font = `${w} ${size}px Figtree, "Segoe UI", system-ui, sans-serif`; c.fillStyle = col; c.textAlign = al; let v = String(s); if (max && c.measureText(v).width > max) { const ch = [...v]; while (ch.length > 1 && c.measureText(ch.join('') + '…').width > max) ch.pop(); v = ch.join('').trimEnd() + '…'; } c.fillText(v, px, py); return c.measureText(v).width; };
+  const box = (px, py, w, h, r, f) => { c.fillStyle = f; c.beginPath(); c.roundRect(px, py, w, h, r); c.fill(); };
+  const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1b1b1b'); bg.addColorStop(1, '#080808'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  text(x.title, P - 4, 168, 104, 700, '#f2f2f2', IN); text(x.sub, P, 226, 32, 400, '#b4b4b4', IN);
+  const lab = 64, step = (IN - lab + 4) / 31, top = 286;
+  MN.forEach((m, i) => {
+    text(m, P, top + i * step + step * .68, 22, 400, '#a3a3a3');
+    for (let j = 0; j < new Date(q.y, i + 1, 0).getDate(); j++) { const s = q.y + '-' + p2(i + 1) + '-' + p2(j + 1), k = s <= q.end && D['day_' + s] ? Math.ceil(score(s).p * 4) : 0; box(P + lab + j * step, top + i * step, step - 4, step - 4, 5, k ? RAMP[k] : '#242424'); }
+  });
+  let y = top + 12 * step + 104; const cw = IN / x.st.length;
+  x.st.forEach(([n, l], i) => { text(n, P + i * cw, y, 72, 700, '#f2f2f2', cw - 16); text(l, P + i * cw, y + 42, 24, 400, '#b4b4b4', cw - 16); });
+  y += 134; const lw = x.lists.length > 1 ? (IN - 60) / 2 : IN;
+  x.lists.forEach(([h, rows], i) => {
+    const px = P + i * (lw + 60); text(h, px, y, 34, 600, '#f2f2f2');
+    rows.forEach(([t, v, p], j) => { const ry = y + 66 + j * 84; c.font = '400 28px Figtree, "Segoe UI", system-ui, sans-serif'; const vw = c.measureText(v).width; text(v, px + lw, ry, 28, 400, '#b4b4b4', 0, 'right'); text(t, px, ry, 28, 400, '#f2f2f2', lw - vw - 24); const w = h === 'Goals' ? p : q.hs[j].n / q.days; box(px, ry + 20, lw, 12, 6, '#2b2b2b'); if (w > 0) box(px, ry + 20, Math.max(12, lw * Math.min(1, w)), 12, 6, h === 'Goals' ? '#c9353a' : '#d5d2cf'); });
+  });
+  text('Hushday', P, H - 64, 30, 700, '#f2f2f2'); text('A private daily dashboard', W - P, H - 64, 24, 400, '#a3a3a3', 0, 'right');
+  cv.setAttribute('aria-label', [x.title, x.sub, ...x.st.map((s) => s.join(' ')), ...x.lists.map(([h, r]) => h + ': ' + r.map((v) => v[0] + ' ' + v[1]).join(', '))].join('. '));
+}
+function yearDlg() {
+  const q = yearSum(wallY), has = { mood: q.mood, habits: q.hs.length, goals: q.gs.length, name: S().name.trim() };
+  dlg = { type: 'yr', v: {}, q };
+  $('#dlg').innerHTML = `<form data-f="dlg" novalidate><h2>Your ${q.y} in one picture</h2><canvas id="ycv" role="img" width="1080" height="1350"></canvas><fieldset class="yopt"><legend class="soft sm">Show</legend>${[['mood', 'Mood'], ['habits', 'Habits'], ['goals', 'Goals'], ['name', 'My name']].filter(([k]) => has[k]).map(([k, l]) => `<label><input type="checkbox" data-y="${k}" ${yShow[k] ? 'checked' : ''}>${l}</label>`).join('')}</fieldset><p class="soft sm">Your journal, spending, weight and sleep are never in it. Look it over before you share it.</p><p class="err" role="alert"></p><div class="end"><button type="button" class="btn" data-a="close">Close</button>${navigator.clipboard?.write && window.ClipboardItem ? '<button type="button" class="btn" data-a="ycopy">Copy</button>' : ''}<button class="btn main">Save picture</button></div></form>`;
+  $('#dlg').showModal(); yearDraw();
+}
+const yearBlob = async () => { await yearBusy; return new Promise((ok, no) => $('#ycv').toBlob((b) => b ? ok(b) : no(new Error('no picture')), 'image/png')); };
+const yearErr = (t) => { const e = $('#dlg .err'); if (e) e.textContent = t; };
+async function saveYear() {
+  try { const y = dlg.q.y, a = document.createElement('a'); a.href = URL.createObjectURL(await yearBlob()); a.download = `my-${y}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); closeDlg(); toast('Picture saved to your downloads'); } catch (e) { yearErr('The picture could not be saved. Try again.'); }
+}
+async function copyYear() {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': yearBlob() })]); closeDlg(); toast('Picture copied'); } catch (e) { yearErr('Your browser did not allow copying. Save the picture instead.'); }
+}
+
 /* ---------- pages ---------- */
 const V = {
   today() {
@@ -381,11 +441,10 @@ ${x.target !== null && x.target !== undefined ? `<div style="margin-top:14px">${
     CH = {}; const av = {};
     for (const k in ser) { const [n, f, lo, hi, u] = ser[k], pts = days.map((s, i) => ({ s, i, v: f(s) })).filter((p) => p.v !== null); av[k] = avg(pts.map((p) => p.v)); CH[k] = { n, pts, lo, hi, u, len: days.length, from }; }
     const show = (v, u = '') => v === null ? '-' : r1(v) + u, hs = sorted(S().habits).filter((h) => !h.end).map((h) => { const a = days.filter((s) => s >= first && due(s).some((x) => x.id === h.id)); return { h, n: a.filter((s) => isDone(h, s)).length, of: a.length }; });
-    const ramp = ['#1f1f1f', '#4a4a4a', '#7c7a78', '#b5b1ad', '#f0edea'];
     return `<div class="head"><h1>Trends</h1><p>${L2.length ? `${L2.length} ${L2.length === 1 ? 'day' : 'days'} logged so far.` : 'Log your first day and your patterns start to show here.'}</p></div><div class="bar">${seg('trange', [[30, '30 days'], [90, '90 days'], [365, 'Year']], tRange)}</div>
 <div class="row">${[[streak(), 'Day streak'], [show(av.done, '%'), 'Checklist finished'], [show(av.mood), 'Average mood, of 5'], [show(av.sleep, ' h'), 'Average sleep']].map(([v, l]) => `<div class="card stat" style="flex-basis:140px"><strong>${v}</strong><span>${l}</span></div>`).join('')}</div>
 ${insights()}
-<section class="card" style="margin-top:16px"><div class="top"><h2>${wallY}, day by day</h2><span><button class="ib" id="yp" data-a="year" data-x="-1" aria-label="Previous year">${ico(L, 18)}</button><button class="ib" id="yn" data-a="year" data-x="1" aria-label="Next year">${ico(R, 18)}</button></span></div><div class="wall">${MN.map((m, i) => `<div><span class="dim">${m}</span>${Array.from({ length: new Date(wallY, i + 1, 0).getDate() }, (_, j) => { const s = wallY + '-' + p2(i + 1) + '-' + p2(j + 1), c = D['day_' + s] ? score(s) : null; return `<i data-a="open" data-x="${s}" class="${s === t ? 't' : ''}" title="${short(s)}${c ? `: ${c.n} of ${c.of}` : ''}" style="background:${ramp[c ? Math.ceil(c.p * 4) : 0]}"></i>`; }).join('')}</div>`).join('')}</div><p class="soft sm" style="margin-top:12px">Brighter means more done. Tap a day to open it.</p></section>
+<section class="card" style="margin-top:16px"><div class="top"><h2>${wallY}, day by day</h2><span><button class="ib" id="yp" data-a="year" data-x="-1" aria-label="Previous year">${ico(L, 18)}</button><button class="ib" id="yn" data-a="year" data-x="1" aria-label="Next year">${ico(R, 18)}</button></span></div><div class="wall">${MN.map((m, i) => `<div><span class="dim">${m}</span>${Array.from({ length: new Date(wallY, i + 1, 0).getDate() }, (_, j) => { const s = wallY + '-' + p2(i + 1) + '-' + p2(j + 1), c = D['day_' + s] ? score(s) : null; return `<i data-a="open" data-x="${s}" class="${s === t ? 't' : ''}" title="${short(s)}${c ? `: ${c.n} of ${c.of}` : ''}" style="background:${RAMP[c ? Math.ceil(c.p * 4) : 0]}"></i>`; }).join('')}</div>`).join('')}</div><p class="soft sm" style="margin-top:12px">Brighter means more done. Tap a day to open it.</p>${L2.some((s) => s.startsWith(wallY + '-')) ? `<button class="btn" id="yr" data-a="yr" style="margin-top:14px">Make a picture of ${wallY}</button>` : ''}</section>
 <div class="grid auto">${Object.keys(CH).filter((k) => k !== 'weight' || CH.weight.pts.length).map((k) => `<section class="card"><h2 style="margin-bottom:14px">${CH[k].n}</h2>${CH[k].pts.length > 1 ? `<div class="chart" data-c="${k}"></div>` : '<p class="empty">Shows up after two days with an entry.</p>'}</section>`).join('')}
 <section class="card"><h2 style="margin-bottom:14px">How often you do each habit</h2><div class="grid">${hs.map(({ h, n, of }) => `<div><div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px"><span>${esc(h.t)}</span><span class="dim">${n} of ${of}</span></div>${track(of ? n / of : 0)}</div>`).join('')}</div></section></div>
 <section class="card" style="margin-top:16px"><details id="tbl"><summary>See the numbers as a table</summary><div class="scroll"><table><thead><tr><th>Day</th><th>Done</th><th>Mood</th><th>Sleep</th><th>Water</th><th>Training</th></tr></thead><tbody>${inn.slice().reverse().map((s) => { const d = Dy(s), c = score(s); return `<tr><td>${short(s)}</td><td>${c.n} of ${c.of}</td><td>${d.mood ? MOOD[d.mood - 1][0] : ''}</td><td>${esc(d.sleep)}</td><td>${esc(d.water)}</td><td>${d.train?.min ? esc(d.train.min) + ' min' : ''}</td></tr>`; }).join('')}</tbody></table></div></details></section>`;
@@ -517,6 +576,7 @@ function saveDlg() {
   if (dlg.type === 'pw') return savePw();
   if (dlg.type === 'rk') return saveRk();
   if (dlg.type === 'rs') return saveRs();
+  if (dlg.type === 'yr') return saveYear();
   const { type, id, v } = dlg, err = (t) => { $('#dlg .err').textContent = t; };
   if (type === 'exp') {
     const a = Math.round(num(v.a) * 100) / 100; if (!(a > 0)) return err('Enter an amount above zero.'); if (!/^\d{4}-\d\d-\d\d$/.test(v.d)) return err('Pick a date.'); if (!v.c) return err('Add a category on the Budget page first.');
@@ -553,7 +613,7 @@ const A = {
   hday(x, y) { const d = S().habits[x].days, n = d.includes(+y) ? d.filter((i) => i !== +y) : [...d, +y].sort(); putS({ habits: { [x]: { days: n } } }); render(); },
   hmove(x, y) { const a = sorted(S().habits).filter((h) => !h.end).map((h) => h.id), i = a.indexOf(x), j = i + +y; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; putS({ habits: Object.fromEntries(a.map((id, o) => [id, { o }])) }); render(); },
   hdel(x) { putS({ habits: { [x]: { end: now() } } }); render(); toast('Habit removed', () => putS({ habits: { [x]: { end: null } } })); },
-  close: closeDlg, pw: pwDlg, rk: rkDlg, restore: restoreDlg, csv: download,
+  close: closeDlg, pw: pwDlg, rk: rkDlg, restore: restoreDlg, csv: download, yr: yearDlg, ycopy: copyYear,
   async remtest() { try { await post('/api/reminder-test', {}); toast('Sent. Look for it in the corner of your screen.'); } catch (e) { toast(why(e)); } },
   async signout() {
     if (!await settle()) return toast('Some changes are not saved yet, so you are still signed in.');
@@ -590,7 +650,7 @@ document.addEventListener('input', (e) => {
   if (doc === 'settings') putS(nest(p, v)); else put(doc === 'day' ? 'day_' + cur : doc, nest(p, v));
   if (doc === 'day') { if ($('#live')) $('#live').innerHTML = live(); side(); }
 });
-document.addEventListener('change', (e) => { const t = e.target; if (t.id === 'rem-on' || t.id === 'rem-time') return saveRem(); if (t.id === 'pick') return t.value ? go(t.value) : render(); if (t.dataset.doc && t.dataset.p !== 'journal') soft(); });
+document.addEventListener('change', (e) => { const t = e.target; if (t.dataset.y) { yShow[t.dataset.y] = t.checked; return yearDraw(); } if (t.id === 'rem-on' || t.id === 'rem-time') return saveRem(); if (t.id === 'pick') return t.value ? go(t.value) : render(); if (t.dataset.doc && t.dataset.p !== 'journal') soft(); });
 $('#q').addEventListener('focus', find);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#hits').hidden = true; });
 document.addEventListener('pointerdown', () => { pdown = true; }, true);
@@ -608,7 +668,7 @@ function start(d) {
   side(); connect(); if (sessionStorage.restored) { delete sessionStorage.restored; toast('Backup restored'); } if (d?.dlg) openDlg(d.dlg);
 }
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => { const p = {}; for (const id in { ...fly, ...pend }) p[id] = merge(fly[id] || {}, pend[id] || {}); return { cur, month, range, tRange, dlg: ['pw', 'rk', 'rs'].includes(dlg?.type) ? null : dlg, pend: p }; });
+hot?.snapshot?.(() => { const p = {}; for (const id in { ...fly, ...pend }) p[id] = merge(fly[id] || {}, pend[id] || {}); return { cur, month, range, tRange, dlg: ['pw', 'rk', 'rs', 'yr'].includes(dlg?.type) ? null : dlg, pend: p }; });
 if (hot?.ready) hot.ready(start); else start(hot?.data);
 }
 </script>

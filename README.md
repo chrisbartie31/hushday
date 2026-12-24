@@ -30,6 +30,10 @@ Choose **Try it with sample data** to look around first. This demo is filled wit
 
 It also shows **what goes together**, such as whether your mood is higher on days you train or sleep longer. It compares days within the same few weeks, stays quiet until a link is clear, and works it all out on your computer.
 
+**Your year in one picture:** make it in Trends, choose what it shows, then save or copy it. Your journal, spending, weight and sleep are never in it.
+
+<img src="docs/year.png" width="420" alt="A year in review picture with a grid of days, totals, top habits and goals">
+
 **Budget** tracks spending against monthly limits and tells you roughly what is left per day.
 
 ![The Budget page with categories and limits](docs/budget.png)
